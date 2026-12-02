@@ -33,7 +33,10 @@ const createDatabase = ({
   select() {
     return {
       from(table) {
-        return {
+        const query = {
+          innerJoin() {
+            return query;
+          },
           where: async () => table === agencia
             ? (agencyRecord ? [agencyRecord] : [])
             : table === hoteles
@@ -42,6 +45,7 @@ const createDatabase = ({
                 ? [{ id: 7, rol: 'agencia' }]
                 : packages
         };
+        return query;
       }
     };
   },

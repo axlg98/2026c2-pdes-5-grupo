@@ -290,7 +290,24 @@ export const createAgenciaController = (
       if (!agenciaUser){
         return res.status(403).json({ error: "El usuario no tiene una agencia" });
       }
-      const paquetes = await database.select().from(paquete).where(eq(paquete.agencia_id, agenciaUser.agencia_id));
+      const paquetes = await database.select({
+        paquete_id: paquete.paquete_id,
+        agencia_id: paquete.agencia_id,
+        nombre: paquete.nombre,
+        descripcion: paquete.descripcion,
+        origen: paquete.origen,
+        destino: paquete.destino,
+        precio: paquete.precio,
+        hotel_id: paquete.hotel_id,
+        hotel: hoteles.nombre,
+        hotelFoto: hoteles.foto,
+        vuelo_ida_id: paquete.vuelo_ida_id,
+        vuelo_vuelta_id: paquete.vuelo_vuelta_id,
+        fecha_ida: paquete.fecha_ida,
+        fecha_vuelta: paquete.fecha_vuelta
+      }).from(paquete)
+        .innerJoin(hoteles, eq(paquete.hotel_id, hoteles.id))
+        .where(eq(paquete.agencia_id, agenciaUser.agencia_id));
       res.status(200).json({ paquetes });
     }catch (error) {
       res.status(500).json({ error: error.message });
