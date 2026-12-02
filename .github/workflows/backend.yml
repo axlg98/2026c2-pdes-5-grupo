@@ -3,7 +3,7 @@ name: CTV CI/CD
 on:
   pull_request:
   push:
-    branches: [main, develop, feature/dockerhub]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -186,7 +186,7 @@ jobs:
   publish:
     name: Publish Images
     needs: [test-backend, test-flight-api, test-frontend]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/dockerhub'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -201,17 +201,17 @@ jobs:
         with:
           context: ./backend
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-backend:test
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-backend:develop
 
       - uses: docker/build-push-action@v6
         with:
           context: ./flight-api
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-flight-api:test
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-flight-api:develop
 
       - uses: docker/build-push-action@v6
         with:
           context: ./frontend
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-frontend:test
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-frontend:develop
 
