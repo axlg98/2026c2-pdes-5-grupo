@@ -18,6 +18,7 @@ export default function CatalogoPaquetes() {
   const [filtros, setFiltros] = useState(filtrosIniciales);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [notificacion, setNotificacion] = useState(null);
   const [paqueteCompra, setPaqueteCompra] = useState(null);
   const [nombrePasajero, setNombrePasajero] = useState('');
   const [comprando, setComprando] = useState(false);
@@ -50,14 +51,19 @@ export default function CatalogoPaquetes() {
     cargar(filtros);
   };
 
-  const guardarFavorito = async (paqueteId) => {
+  const guardarFavorito = async (paquete) => {
     if (!user) {
       setError('Iniciá sesión para guardar paquetes como favoritos.');
       return;
     }
+    setError('');
+    setNotificacion(null);
     try {
-      await guardarFavoritosService({ paquete_id: paqueteId });
-      setError('');
+      await guardarFavoritosService({ paquete_id: paquete.paquete_id });
+      setNotificacion({
+        titulo: '¡Paquete guardado!',
+        detalle: `${paquete.nombre} ya está en tu lista de favoritos.`
+      });
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -67,11 +73,15 @@ export default function CatalogoPaquetes() {
     event.preventDefault();
     setComprando(true);
     setError('');
+    setNotificacion(null);
     try {
       await comprarPaqueteService(paqueteCompra.paquete_id, nombrePasajero);
+      setNotificacion({
+        titulo: '¡Paquete comprado con éxito!',
+        detalle: `Tu viaje a ${paqueteCompra.destino} ya está confirmado.`
+      });
       setPaqueteCompra(null);
       setNombrePasajero('');
-      setError('Compra registrada correctamente.');
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -112,6 +122,23 @@ export default function CatalogoPaquetes() {
       </form>
 
       {error && <p className="inline-error" role="alert">{error}</p>}
+      {notificacion && (
+        <div className="action-notice" role="status">
+          <span className="action-notice-icon" aria-hidden="true">✓</span>
+          <div className="action-notice-copy">
+            <strong>{notificacion.titulo}</strong>
+            <p>{notificacion.detalle}</p>
+          </div>
+          <button
+            type="button"
+            className="action-notice-close"
+            aria-label="Cerrar aviso"
+            onClick={() => setNotificacion(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {cargando ? (
         <p className="catalog-status">Cargando paquetes...</p>
@@ -139,8 +166,22 @@ export default function CatalogoPaquetes() {
                   <strong>${Number(paquete.precio).toLocaleString('es-AR')}</strong>
                   {user?.rol === 'comprador' ? (
                     <>
-                      <button type="button" onClick={() => guardarFavorito(paquete.paquete_id)}>Guardar</button>
-                      <button type="button" onClick={() => setPaqueteCompra(paquete)}>Comprar</button>
+                      <button
+                        type="button"
+                        onClick={() => guardarFavorito(paquete)}
+                      >
+                        Guardar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError('');
+                          setNotificacion(null);
+                          setPaqueteCompra(paquete);
+                        }}
+                      >
+                        Comprar
+                      </button>
                     </>
                   ) : (
                     <Link to="/login">Iniciar sesión</Link>
