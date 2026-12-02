@@ -7,6 +7,7 @@ import {
   modificarFavoritosService,
   quitarFavoritoService
 } from '../../services/favoritosService';
+import { comprarPaqueteService } from '../../services/comprasService';
 
 const EDICION_VACIA = {
   puntaje: '',
@@ -20,8 +21,12 @@ const GestionFavoritos = () => {
   const [loading, setLoading] = useState(true);
   const [loadingPaquetes, setLoadingPaquetes] = useState(true);
   const [error, setError] = useState(null);
+  const [notificacion, setNotificacion] = useState(null);
   const [favoritoEditando, setFavoritoEditando] = useState(null);
   const [edicion, setEdicion] = useState(EDICION_VACIA);
+  const [paqueteCompra, setPaqueteCompra] = useState(null);
+  const [nombrePasajero, setNombrePasajero] = useState('');
+  const [comprando, setComprando] = useState(false);
 
   const cargarFavoritos = async () => {
     setLoading(true);
@@ -57,12 +62,17 @@ const GestionFavoritos = () => {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const handleAgregarFavorito = async (paqueteId) => {
+  const handleAgregarFavorito = async (paquete) => {
     setError(null);
+    setNotificacion(null);
     try {
-      await guardarFavoritosService({ paquete_id: paqueteId });
+      await guardarFavoritosService({ paquete_id: paquete.paquete_id });
       setBusqueda('');
       await cargarFavoritos();
+      setNotificacion({
+        titulo: '¡Paquete guardado!',
+        detalle: `${paquete.nombre} ya está en tu lista de favoritos.`
+      });
     } catch (err) {
       setError(err.message ?? 'Error al guardar el favorito.');
     }
@@ -70,11 +80,34 @@ const GestionFavoritos = () => {
 
   const handleQuitarFavorito = async (favoritoId) => {
     setError(null);
+    setNotificacion(null);
     try {
       await quitarFavoritoService(favoritoId);
       await cargarFavoritos();
     } catch (err) {
       setError(err.message ?? 'Error al quitar el favorito.');
+    }
+  };
+
+  const handleComprarPaquete = async (event) => {
+    event.preventDefault();
+    if (!paqueteCompra) return;
+
+    setError(null);
+    setNotificacion(null);
+    setComprando(true);
+    try {
+      await comprarPaqueteService(paqueteCompra.paquete_id, nombrePasajero);
+      setNotificacion({
+        titulo: '¡Paquete comprado con éxito!',
+        detalle: `Tu viaje a ${paqueteCompra.destino} ya está confirmado.`
+      });
+      setPaqueteCompra(null);
+      setNombrePasajero('');
+    } catch (err) {
+      setError(err.message ?? 'No se pudo completar la compra.');
+    } finally {
+      setComprando(false);
     }
   };
 
@@ -142,6 +175,23 @@ const GestionFavoritos = () => {
       </header>
 
       {error && <p className="inline-error favorites-error" role="alert">{error}</p>}
+      {notificacion && (
+        <div className="action-notice" role="status">
+          <span className="action-notice-icon" aria-hidden="true">✓</span>
+          <div className="action-notice-copy">
+            <strong>{notificacion.titulo}</strong>
+            <p>{notificacion.detalle}</p>
+          </div>
+          <button
+            type="button"
+            className="action-notice-close"
+            aria-label="Cerrar aviso"
+            onClick={() => setNotificacion(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       <section className="favorites-search" aria-labelledby="favorites-search-title">
         <div className="favorites-search-copy">
@@ -178,7 +228,7 @@ const GestionFavoritos = () => {
                   <button
                     type="button"
                     className="favorite-button"
-                    onClick={() => handleAgregarFavorito(paquete.paquete_id)}
+                    onClick={() => handleAgregarFavorito(paquete)}
                     disabled={yaEsFavorito}
                   >
                     {yaEsFavorito ? 'Ya está en favoritos' : 'Agregar a favoritos'}
@@ -265,6 +315,17 @@ const GestionFavoritos = () => {
                     )}
                   </div>
                   <div className="favorite-actions">
+                    <button
+                      type="button"
+                      className="favorite-button"
+                      onClick={() => {
+                        setError(null);
+                        setNotificacion(null);
+                        setPaqueteCompra(favorito);
+                      }}
+                    >
+                      Comprar paquete
+                    </button>
                     <button type="button" className="favorite-button" onClick={() => iniciarEdicion(favorito)}>
                       {favorito.puntaje != null || favorito.comentario ? 'Editar reseña' : 'Agregar reseña'}
                     </button>
@@ -284,6 +345,37 @@ const GestionFavoritos = () => {
           </div>
         )}
       </section>
+
+      {paqueteCompra && (
+        <div className="modal-backdrop" role="presentation">
+          <section className="purchase-modal" role="dialog" aria-modal="true" aria-labelledby="favorite-purchase-title">
+            <h2 id="favorite-purchase-title">Confirmar compra</h2>
+            <p><strong>{paqueteCompra.nombre}</strong></p>
+            <p>{paqueteCompra.origen} → {paqueteCompra.destino}</p>
+            <p className="purchase-price">${Number(paqueteCompra.precio).toLocaleString('es-AR')}</p>
+            <form onSubmit={handleComprarPaquete}>
+              <label>
+                Nombre del pasajero
+                <input
+                  value={nombrePasajero}
+                  onChange={(event) => setNombrePasajero(event.target.value)}
+                  required
+                  minLength="3"
+                  autoFocus
+                />
+              </label>
+              <div className="modal-actions">
+                <button type="button" onClick={() => setPaqueteCompra(null)} disabled={comprando}>
+                  Cancelar
+                </button>
+                <button type="submit" className="favorite-button" disabled={comprando}>
+                  {comprando ? 'Procesando...' : 'Confirmar compra'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 };
