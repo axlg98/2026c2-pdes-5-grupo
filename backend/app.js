@@ -7,6 +7,7 @@ import createAuthRouter from './routes/authRoutes.js';
 import createFavoritoRouter from './routes/favoritoRoutes.js';
 import createPaqueteRouter from './routes/paqueteRoutes.js';
 import createCompraRouter from './routes/compraRoutes.js';
+import createAdminReportRouter from './routes/adminReportRoutes.js';
 import {auth} from './middlewares/auth.js'
 import { requireRol } from './middlewares/requireRol.js'
 import { ROLES } from './constants/roles.js';
@@ -41,12 +42,13 @@ export const createApp = ({
     database,
     flightApiClient ? { flightApiClient } : {}
   ));
+  app.use('/api/admin/reportes', createAdminReportRouter(database));
   app.use('/api/agencia', createAgenciaRouter(
     database,
     flightApiClient ? { flightApiClient } : {}
   ));
   app.use('/api/auth', createAuthRouter(database));
-  app.use('/api/favoritos',auth, requireRol(ROLES.COMPRADOR), createFavoritoRouter(database))
+  app.use('/api/favoritos', auth, requireRol(ROLES.COMPRADOR, ROLES.ADMIN), createFavoritoRouter(database))
 
   return app;
 };

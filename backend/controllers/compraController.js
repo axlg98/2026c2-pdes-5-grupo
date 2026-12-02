@@ -216,6 +216,19 @@ export const createCompraController = (
     }
   },
 
+  listarComprasUsuario: async (req, res) => {
+    try {
+      const compras = await database.select()
+        .from(compra)
+        .where(eq(compra.user_id, req.user.id))
+        .orderBy(asc(compra.fecha_compra));
+      return res.status(200).json({ compras });
+    } catch (error) {
+      console.error('Error listing user purchases:', error);
+      return res.status(500).json({ error: 'No se pudieron consultar tus compras.' });
+    }
+  },
+
   obtenerCompra: async (req, res) => {
     const compraId = parsePositiveInteger(req.params.compra_id);
     if (!compraId) {

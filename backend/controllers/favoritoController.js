@@ -1,6 +1,6 @@
 import { db } from '../db/connection.js';
-import { favorito, paquete } from '../db/schema.js';
-import { eq, and } from 'drizzle-orm';
+import { favorito, paquete, usuarios } from '../db/schema.js';
+import { eq, and, isNotNull, or } from 'drizzle-orm';
 
 export const createFavoritoController = (database = db) => {
     const obtenerPaquetes = async (req, res) => {
@@ -65,6 +65,28 @@ export const createFavoritoController = (database = db) => {
         }
     }
 
+    const listarResenas = async (_req, res) => {
+        try {
+            const resenas = await database.select({
+                favorito_id: favorito.favorito_id,
+                puntaje: favorito.puntaje,
+                comentario: favorito.comentario,
+                usuario: usuarios.nombre,
+                email: usuarios.email,
+                paquete: paquete.nombre,
+                destino: paquete.destino
+            }).from(favorito)
+              .innerJoin(paquete, eq(favorito.paquete_id, paquete.paquete_id))
+              .innerJoin(usuarios, eq(favorito.user_id, usuarios.id))
+              .where(or(isNotNull(favorito.puntaje), isNotNull(favorito.comentario)));
+
+            return res.status(200).json({ resenas });
+        } catch (err) {
+            console.error('Error al listar las reseñas:', err);
+            return res.status(500).json({ error: 'No se pudieron consultar las reseñas.' });
+        }
+    };
+
     const modificarFavoritos = async (req,res) => {
         try{
             const favoritoId = Number(req.params.favorito_id);
@@ -118,5 +140,5 @@ export const createFavoritoController = (database = db) => {
             res.status(500).json({error: err.message});
         }
     };
-    return {guardarFavorito, obtenerPaquetes, obtenerMisFavoritos, modificarFavoritos, quitarFavorito};
+    return {guardarFavorito, obtenerPaquetes, obtenerMisFavoritos, listarResenas, modificarFavoritos, quitarFavorito};
 }

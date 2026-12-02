@@ -353,6 +353,37 @@
 .sales-table-wrap { overflow-x: auto; }
 .sales-table { width: 100%; border-collapse: collapse; }
 .sales-table th, .sales-table td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; }
+.report-summary, .report-top-grid, .review-admin-grid { display: grid; gap: 16px; }
+.report-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 22px 0 28px; }
+.report-summary article, .report-top-card, .review-admin-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.report-summary article { display: grid; gap: 6px; padding: 18px; }
+.report-summary span { color: var(--text); font-size: 14px; }
+.report-summary strong { color: #1d4ed8; font-size: 28px; }
+.report-top-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-top-card { padding: 18px; }
+.report-top-card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; font-size: 18px; }
+.report-top-card h2 span { color: #1d4ed8; font-size: 12px; }
+.report-top-card ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.report-top-card li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.report-rank { grid-row: span 2; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+.report-label { overflow-wrap: anywhere; color: var(--text-h); font-weight: 600; }
+.report-top-card li strong { grid-column: 2; color: var(--text); font-size: 13px; font-weight: 500; }
+.report-empty, .report-footnote { color: var(--text); }
+.report-footnote { margin-top: 16px; font-size: 13px; }
+.review-admin-page { padding: 28px; text-align: left; }
+.review-admin-intro { margin-bottom: 22px; color: var(--text); }
+.review-admin-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.review-admin-card { padding: 18px; }
+.review-admin-card-heading { display: flex; justify-content: space-between; gap: 12px; }
+.review-admin-card-heading h2 { margin: 0; font-size: 18px; }
+.review-admin-card-heading p, .review-admin-user { margin: 5px 0 0; color: var(--text); font-size: 14px; }
+.review-admin-score { flex: 0 0 auto; align-self: flex-start; color: #b45309; font-weight: 700; }
+.review-admin-card blockquote { margin: 16px 0 0; padding: 12px; border-radius: 10px; background: var(--code-bg); color: var(--text-h); }
 .agency-profile { margin-bottom: 24px; border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
 .agency-profile-form { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 12px; align-items: end; }
 .agency-profile-form label { display: grid; gap: 6px; }
@@ -373,6 +404,8 @@
 .users-admin-table button { margin-right: 8px; }
 @media (max-width: 800px) {
   .package-grid, .agency-list { grid-template-columns: 1fr; }
+  .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-top-grid { grid-template-columns: 1fr; }
   .purchase-grid { grid-template-columns: 1fr; }
   .package-search, .agency-form { grid-template-columns: 1fr 1fr; }
   .main-nav { flex-wrap: wrap; }

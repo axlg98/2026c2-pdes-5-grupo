@@ -154,6 +154,37 @@ describe('obtenerMisFavoritos', () => {
   });
 });
 
+describe('listarResenas', () => {
+  test('200 devuelve puntajes y observaciones asociados a usuarios y paquetes', async () => {
+    const resenas = [{
+      favorito_id: 3,
+      usuario: 'Ana',
+      email: 'ana@example.com',
+      paquete: 'Escapada Sur',
+      destino: 'Bariloche',
+      puntaje: 9,
+      comentario: 'Excelente'
+    }];
+    const { listarResenas } = createFavoritoController(createDatabase({ rows: resenas }));
+    const res = createResponse();
+
+    await listarResenas({}, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { resenas });
+  });
+
+  test('500 si falla la consulta de reseñas', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { listarResenas } = createFavoritoController(createDatabase({ error: new Error('caída') }));
+    const res = createResponse();
+
+    await listarResenas({}, res);
+
+    assert.equal(res.statusCode, 500);
+  });
+});
+
 describe('modificarFavoritos', () => {
   let res;
   beforeEach(() => { res = createResponse(); });
