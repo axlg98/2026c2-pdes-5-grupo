@@ -11,13 +11,32 @@ const createDatabase = () => ({
   select() {
     return {
       from(table) {
-        return {
+        const query = {
+          innerJoin() {
+            return query;
+          },
           where: async () => table === agencia
             ? [{ agencia_id: 1, user_id: 1 }]
             : table === hoteles
               ? [{ id: 1, nombre: 'Hotel Cucumber', destino: 'Bariloche' }]
-            : [{ paquete_id: 1, agencia_id: 1, nombre: 'Paquete Cucumber', destino: 'Buenos Aires' }]
+              : [{
+                paquete_id: 1,
+                agencia_id: 1,
+                nombre: 'Paquete Cucumber',
+                descripcion: 'Paquete de prueba',
+                origen: 'Buenos Aires',
+                destino: 'Bariloche',
+                precio: '10500',
+                hotel_id: 1,
+                hotel: 'Hotel Cucumber',
+                hotelFoto: 'https://example.com/hotel.jpg',
+                vuelo_ida_id: 10,
+                vuelo_vuelta_id: 11,
+                fecha_ida: '2027-01-15',
+                fecha_vuelta: '2027-01-22'
+              }]
         };
+        return query;
       }
     };
   },
