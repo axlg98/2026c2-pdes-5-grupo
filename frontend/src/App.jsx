@@ -10,6 +10,7 @@ import MisCompras from './pages/Compras/MisCompras'
 import VentasAgencia from './pages/Agencia/VentasAgencia'
 import GestionAgencias from './pages/Admin/GestionAgencias'
 import GestionUsuarios from './pages/Admin/GestionUsuarios'
+import ResenasAdmin from './pages/Admin/ResenasAdmin'
 import { getUser, removeToken } from './services/storage'
 
 const Layout = ({ children }) => {
@@ -25,13 +26,15 @@ const Layout = ({ children }) => {
         <LinkNav to={user?.rol === 'agencia' ? '/agencia' : '/paquetes'}>CTV</LinkNav>
         <div>
           {user?.rol !== 'agencia' && <LinkNav to="/paquetes">Paquetes</LinkNav>}
-          {user?.rol === 'comprador' && <LinkNav to="/favoritos">Favoritos</LinkNav>}
-          {user?.rol === 'comprador' && <LinkNav to="/compras">Mis compras</LinkNav>}
-          {(user?.rol === 'agencia' || user?.rol === 'admin') && <LinkNav to="/agencia">Agencia</LinkNav>}
-          {(user?.rol === 'agencia' || user?.rol === 'admin') && <LinkNav to="/agencia/ventas">Ventas</LinkNav>}
+          {(user?.rol === 'comprador' || user?.rol === 'admin') && <LinkNav to="/favoritos">Favoritos</LinkNav>}
+          {(user?.rol === 'comprador' || user?.rol === 'admin') && <LinkNav to="/compras">Mis compras</LinkNav>}
+          {user?.rol === 'agencia' && <LinkNav to="/agencia">Agencia</LinkNav>}
+          {user?.rol === 'agencia' && <LinkNav to="/agencia/ventas">Ventas</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/admin/reportes">Ventas</LinkNav>}
           {user?.rol === 'admin' && <LinkNav to="/hotel">Hoteles</LinkNav>}
           {user?.rol === 'admin' && <LinkNav to="/admin/agencias">Agencias</LinkNav>}
           {user?.rol === 'admin' && <LinkNav to="/admin/usuarios">Usuarios</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/admin/resenas">Puntajes y observaciones</LinkNav>}
           {!user ? <LinkNav to="/login">Ingresar</LinkNav> : <button type="button" onClick={cerrarSesion}>Salir</button>}
         </div>
       </nav>
@@ -67,12 +70,14 @@ function App() {
         <Route path='/login' element={<Layout><Login /></Layout>} />
         <Route path='/paquetes' element={<CatalogoPaquetesRoute />} />
         <Route path='/hotel' element={<RoleRoute roles={['admin']}><Layout><GestionHotel/></Layout></RoleRoute>} />
-        <Route path='/agencia' element={<RoleRoute roles={['agencia', 'admin']}><Layout><GestionAgencia/></Layout></RoleRoute>} />
-        <Route path='/agencia/ventas' element={<RoleRoute roles={['agencia', 'admin']}><Layout><VentasAgencia/></Layout></RoleRoute>} />
+        <Route path='/agencia' element={<RoleRoute roles={['agencia']}><Layout><GestionAgencia/></Layout></RoleRoute>} />
+        <Route path='/agencia/ventas' element={<RoleRoute roles={['agencia']}><Layout><VentasAgencia/></Layout></RoleRoute>} />
+        <Route path='/admin/reportes' element={<RoleRoute roles={['admin']}><Layout><VentasAgencia/></Layout></RoleRoute>} />
+        <Route path='/admin/resenas' element={<RoleRoute roles={['admin']}><Layout><ResenasAdmin/></Layout></RoleRoute>} />
         <Route path='/admin/agencias' element={<RoleRoute roles={['admin']}><Layout><GestionAgencias/></Layout></RoleRoute>} />
         <Route path='/admin/usuarios' element={<RoleRoute roles={['admin']}><Layout><GestionUsuarios/></Layout></RoleRoute>} />
-        <Route path='/compras' element={<RoleRoute roles={['comprador']}><Layout><MisCompras/></Layout></RoleRoute>} />
-        <Route path='/favoritos' element={<RoleRoute roles={['comprador']}><Layout><GestionFavoritos/></Layout></RoleRoute>}/>
+        <Route path='/compras' element={<RoleRoute roles={['comprador', 'admin']}><Layout><MisCompras/></Layout></RoleRoute>} />
+        <Route path='/favoritos' element={<RoleRoute roles={['comprador', 'admin']}><Layout><GestionFavoritos/></Layout></RoleRoute>}/>
       </Routes>
     </BrowserRouter>
 

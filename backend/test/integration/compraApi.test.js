@@ -14,6 +14,10 @@ const tokenAgencia = jwt.sign(
   { id: 7, rol: 'agencia' },
   process.env.JWT_SECRET
 );
+const tokenAdmin = jwt.sign(
+  { id: 5, rol: 'admin' },
+  process.env.JWT_SECRET
+);
 
 const createDatabase = () => ({
   select() {
@@ -86,6 +90,20 @@ test('GET /api/compras devuelve el historial del comprador', async () => {
   assert.equal(response.status, 200);
   assert.equal(body.compras[0].compra_id, 44);
   assert.equal(body.compras[0].precio_pagado, '285000');
+});
+
+test('GET /api/compras/mias permite que admin consulte sus compras personales', async () => {
+  const response = await fetch(`${baseUrl}/api/compras/mias`, request('GET', tokenAdmin));
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.compras[0].user_id, 5);
+});
+
+test('POST /api/compras permite a admin iniciar una compra', async () => {
+  const response = await fetch(`${baseUrl}/api/compras`, request('POST', tokenAdmin, {}));
+
+  assert.equal(response.status, 400);
 });
 
 test('PUT /api/compras/:id requiere pasajero', async () => {

@@ -15,7 +15,7 @@ export const comprarPaqueteService = async (paqueteId, nombrePasajero) => {
 
 export const obtenerMisComprasService = async () => {
   try {
-    const response = await api.get('/compras');
+    const response = await api.get('/compras/mias');
     return response.data;
   } catch (error) {
     return Promise.reject(handleError(error, 'No se pudo consultar el historial.'));

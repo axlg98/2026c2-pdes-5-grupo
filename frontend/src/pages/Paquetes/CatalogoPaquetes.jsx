@@ -164,7 +164,7 @@ export default function CatalogoPaquetes() {
                 </dl>
                 <div className="package-card-footer">
                   <strong>${Number(paquete.precio).toLocaleString('es-AR')}</strong>
-                  {user?.rol === 'comprador' ? (
+                  {user?.rol === 'comprador' || user?.rol === 'admin' ? (
                     <>
                       <button
                         type="button"

@@ -546,6 +546,32 @@ paths:
         '502':
           $ref: '#/components/responses/ErrorPasarela'
 
+  /compras/mias:
+    get:
+      tags: [Compras]
+      summary: Listar mis compras (comprador o administrador)
+      description: Devuelve únicamente las compras asociadas al usuario autenticado.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Compras personales del usuario autenticado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  compras:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Compra'
+        '401':
+          $ref: '#/components/responses/ErrorNoAutenticado'
+        '403':
+          $ref: '#/components/responses/ErrorSinPermiso'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
   /compras/{compra_id}:
     parameters:
       - name: compra_id
@@ -1052,10 +1078,129 @@ paths:
         '500':
           $ref: '#/components/responses/ErrorServidor'
 
+  /favoritos/resenas:
+    get:
+      tags: [Favoritos]
+      summary: Listar puntajes y observaciones de todos los usuarios (administrador)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Reseñas registradas en el sistema.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resenas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        favorito_id:
+                          type: integer
+                        usuario:
+                          type: string
+                        email:
+                          type: string
+                        paquete:
+                          type: string
+                        destino:
+                          type: string
+                        puntaje:
+                          type: integer
+                          nullable: true
+                        comentario:
+                          type: string
+                          nullable: true
+        '401':
+          $ref: '#/components/responses/ErrorNoAutenticado'
+        '403':
+          $ref: '#/components/responses/ErrorSinPermiso'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /admin/reportes:
+    get:
+      tags: [Administración]
+      summary: Obtener reportes de utilización del sistema (administrador)
+      description: Los destinos más vendidos se calculan usando compras activas almacenadas localmente, sin consultar la API de vuelos.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen del sistema y los cuatro rankings principales.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resumen:
+                    type: object
+                    properties:
+                      usuarios:
+                        type: integer
+                      comprasActivas:
+                        type: integer
+                      paquetes:
+                        type: integer
+                      favoritos:
+                        type: integer
+                  usuariosMasCompras:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        user_id:
+                          type: integer
+                        usuario:
+                          type: string
+                        email:
+                          type: string
+                        totalCompras:
+                          type: integer
+                  destinosMejorRankeados:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        destino:
+                          type: string
+                        puntajePromedio:
+                          type: number
+                        totalResenas:
+                          type: integer
+                  agenciasMasVentas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        agencia_id:
+                          type: integer
+                        agencia:
+                          type: string
+                        totalVentas:
+                          type: integer
+                  destinosMasVendidos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        destino:
+                          type: string
+                        totalVentas:
+                          type: integer
+        '401':
+          $ref: '#/components/responses/ErrorNoAutenticado'
+        '403':
+          $ref: '#/components/responses/ErrorSinPermiso'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
   /favoritos:
     get:
       tags: [Favoritos]
-      summary: Obtener mis favoritos (comprador)
+      summary: Obtener mis favoritos (comprador o administrador)
       security:
         - bearerAuth: []
       responses:
@@ -1078,7 +1223,7 @@ paths:
           $ref: '#/components/responses/ErrorServidor'
     post:
       tags: [Favoritos]
-      summary: Guardar un paquete en favoritos (comprador)
+      summary: Guardar un paquete en favoritos (comprador o administrador)
       security:
         - bearerAuth: []
       requestBody:
