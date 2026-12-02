@@ -29,13 +29,17 @@ const createDatabase = ({
             const filas = consultas++ == 0 ? agencias : paquetes;
             return {
                 from(table) {
-                    return {
-                                where: async () => table === agencia
-                                  ? agencias
-                                  : table === hoteles
-                                    ? hotelesResult
-                                    : paquetes
+                    const query = {
+                        innerJoin() {
+                            return query;
+                        },
+                        where: async () => table === agencia
+                          ? agencias
+                          : table === hoteles
+                            ? hotelesResult
+                            : paquetes
                     };
+                    return query;
                 }
             };
         },

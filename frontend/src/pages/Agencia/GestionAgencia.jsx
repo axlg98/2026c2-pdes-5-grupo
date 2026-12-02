@@ -200,20 +200,43 @@ export default function GestionAgencia() {
         )}
       </form>
 
-      {cargando ? <p>Cargando paquetes...</p> : (
-        <section className="agency-list">
-          {paquetes.map((paquete) => (
-            <article key={paquete.paquete_id}>
-              <h2>{paquete.nombre}</h2>
-              <p>{paquete.origen} → {paquete.destino} · ${paquete.precio}</p>
-              <p>Vuelos #{paquete.vuelo_ida_id} / #{paquete.vuelo_vuelta_id}</p>
-              <p>{paquete.fecha_ida} / {paquete.fecha_vuelta}</p>
-              <button type="button" onClick={() => editar(paquete)}>Editar</button>
-              <button type="button" onClick={() => eliminar(paquete.paquete_id)}>Eliminar</button>
-            </article>
-          ))}
-        </section>
-      )}
+      <section className="agency-packages-section" aria-labelledby="agency-packages-title">
+        <h2 id="agency-packages-title">Paquetes de mi agencia</h2>
+        {cargando ? (
+          <p className="catalog-status">Cargando paquetes...</p>
+        ) : paquetes.length === 0 ? (
+          <p className="agency-packages-empty">Todavía no creaste paquetes.</p>
+        ) : (
+          <div className="agency-list">
+            {paquetes.map((paquete) => (
+              <article className="agency-package-card" key={paquete.paquete_id}>
+                {paquete.hotelFoto ? (
+                  <img src={paquete.hotelFoto} alt={`Hotel ${paquete.hotel}`} className="package-image" />
+                ) : (
+                  <div className="agency-package-image-placeholder" aria-hidden="true">Sin foto disponible</div>
+                )}
+                <div className="agency-package-body">
+                  <p className="package-agency">Paquete #{paquete.paquete_id}</p>
+                  <h3>{paquete.nombre}</h3>
+                  <p className="agency-package-description">{paquete.descripcion}</p>
+                  <dl className="agency-package-details">
+                    <div><dt>Ruta</dt><dd>{paquete.origen} → {paquete.destino}</dd></div>
+                    <div><dt>Precio</dt><dd>${Number(paquete.precio).toLocaleString('es-AR')}</dd></div>
+                    <div><dt>Hotel</dt><dd>{paquete.hotel}</dd></div>
+                    <div><dt>Salida</dt><dd>{paquete.fecha_ida}</dd></div>
+                    <div><dt>Regreso</dt><dd>{paquete.fecha_vuelta}</dd></div>
+                    <div><dt>Vuelos</dt><dd>#{paquete.vuelo_ida_id} / #{paquete.vuelo_vuelta_id}</dd></div>
+                  </dl>
+                  <div className="agency-package-actions">
+                    <button type="button" onClick={() => editar(paquete)}>Editar</button>
+                    <button type="button" className="danger-button" onClick={() => eliminar(paquete.paquete_id)}>Eliminar</button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }

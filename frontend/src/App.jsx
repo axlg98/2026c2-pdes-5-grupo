@@ -22,9 +22,9 @@ const Layout = ({ children }) => {
   return (
     <>
       <nav className="main-nav">
-        <LinkNav to="/paquetes">CTV</LinkNav>
+        <LinkNav to={user?.rol === 'agencia' ? '/agencia' : '/paquetes'}>CTV</LinkNav>
         <div>
-          <LinkNav to="/paquetes">Paquetes</LinkNav>
+          {user?.rol !== 'agencia' && <LinkNav to="/paquetes">Paquetes</LinkNav>}
           {user?.rol === 'comprador' && <LinkNav to="/favoritos">Favoritos</LinkNav>}
           {user?.rol === 'comprador' && <LinkNav to="/compras">Mis compras</LinkNav>}
           {(user?.rol === 'agencia' || user?.rol === 'admin') && <LinkNav to="/agencia">Agencia</LinkNav>}
@@ -45,8 +45,16 @@ const LinkNav = ({ to, children }) => <Link to={to}>{children}</Link>;
 const RoleRoute = ({ children, roles }) => {
   const user = getUser();
   if (!user) return <Navigate to="/login" replace />;
-  if (!roles.includes(user.rol)) return <Navigate to="/paquetes" replace />;
+  if (!roles.includes(user.rol)) {
+    return <Navigate to={user.rol === 'agencia' ? '/agencia' : '/paquetes'} replace />;
+  }
   return children;
+};
+
+const CatalogoPaquetesRoute = () => {
+  const user = getUser();
+  if (user?.rol === 'agencia') return <Navigate to="/agencia" replace />;
+  return <Layout><CatalogoPaquetes /></Layout>;
 };
 
 function App() {
@@ -54,10 +62,10 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path='/' element={<Navigate to='/paquetes' replace />} />
+        <Route path='/' element={<Navigate to={getUser()?.rol === 'agencia' ? '/agencia' : '/paquetes'} replace />} />
         <Route path='/registro' element={<Layout><Registro /></Layout>} />
         <Route path='/login' element={<Layout><Login /></Layout>} />
-        <Route path='/paquetes' element={<Layout><CatalogoPaquetes /></Layout>} />
+        <Route path='/paquetes' element={<CatalogoPaquetesRoute />} />
         <Route path='/hotel' element={<RoleRoute roles={['admin']}><Layout><GestionHotel/></Layout></RoleRoute>} />
         <Route path='/agencia' element={<RoleRoute roles={['agencia', 'admin']}><Layout><GestionAgencia/></Layout></RoleRoute>} />
         <Route path='/agencia/ventas' element={<RoleRoute roles={['agencia', 'admin']}><Layout><VentasAgencia/></Layout></RoleRoute>} />
