@@ -186,7 +186,7 @@ jobs:
   publish:
     name: Publish Images
     needs: [test-backend, test-flight-api, test-frontend]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -201,17 +201,17 @@ jobs:
         with:
           context: ./backend
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-backend:develop
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-backend:main
 
       - uses: docker/build-push-action@v6
         with:
           context: ./flight-api
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-flight-api:develop
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-flight-api:main
 
       - uses: docker/build-push-action@v6
         with:
           context: ./frontend
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-frontend:develop
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ctv-frontend:main
 
