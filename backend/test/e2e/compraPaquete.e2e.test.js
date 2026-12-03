@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.use({
-  baseURL: process.env.E2E_BASE_URL || 'http://localhost:5173',
+  baseURL: 'http://localhost:5173',
   launchOptions: { slowMo: 400 }
 });
 
