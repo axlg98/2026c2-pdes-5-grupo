@@ -44,6 +44,7 @@ Para correr otro escenario con este método, reemplazá `/scripts/smoke.js` por
 | `npm run k6:smoke` | Un recorrido completo con un usuario virtual y una iteración. | Todos los checks pasan (`checks` cerca de 100 %), sin solicitudes fallidas y con HTTP 200 en salud, frontend, login y consultas. |
 | `npm run k6:load` | Sube gradualmente a 5, 10 y 20 usuarios virtuales; tarda 3 minutos. | Menos de 1 % de solicitudes fallidas, más de 99 % de checks correctos y p95 menor a 1 segundo. |
 | `npm run k6:stress` | Sube en etapas hasta 80 usuarios, mantiene esa carga 2 minutos y luego baja. | Busca el límite del sistema: objetivo de menos de 5 % de errores, más de 95 % de checks correctos y p95 menor a 2 segundos. Puede fallar umbrales si se alcanza la saturación; eso es un resultado de capacidad que hay que investigar. tarda 4 minutos|
+| `POST_STRESS_ISOLATED=true npm run k6:stress:post` | Ejecuta el recorrido de escritura con 4 usuarios virtuales como máximo; tarda unos 50 segundos. | Envía carga a los endpoints POST y al endpoint de reseñas del backend y Flight API; verifica y conserva compras activas, favoritos, puntajes y comentarios para que aparezcan en los reportes del admin. |
 
 Cada recorrido comprueba:
 
@@ -59,4 +60,60 @@ Los checks de respuesta confirman HTTP 200 y la forma básica del JSON esperado.
 Si falta un fixture, falla el login o no hay vuelos disponibles, el smoke test
 lo informa como check fallido en vez de contar la ejecución como exitosa.
 
+### Stress de endpoints POST
 
+El recorrido POST crea usuarios, agencias, hoteles, aerolíneas, vuelos y paquetes.
+En cada iteración, el comprador de cada usuario virtual elige al azar 2 o 3 de
+3 paquetes distintos para comprarlos y dejarles una reseña con puntaje y
+comentario aleatorios. La cuenta compradora se reutiliza entre iteraciones del
+mismo usuario virtual, por lo que acumula compras y puede destacarse en el Top 5.
+Estos datos se conservan intencionalmente para que aparezcan en el
+panel de reportes de administrador: las compras activas alimentan los tops de
+compras/ventas y el puntaje alimenta el ranking de destinos mejor rankeados.
+Por eso requiere **bases de datos de prueba descartables**: los registros creados
+no se borran automáticamente. La variable obligatoria `POST_STRESS_ISOLATED=true`
+actúa como confirmación explícita y evita arrancar el escenario por accidente.
+También se deben definir explícitamente `BACKEND_URL` y `FLIGHT_API_URL`; sus
+valores por defecto locales no se usan en este escenario. No ejecutes este test
+contra desarrollo compartido ni producción. El backend y Flight API de prueba
+deben compartir el mismo `JWT_SECRET`.
+
+El recorrido prueba ambos alias de inicialización y venta de vuelos, registro y
+login, alta de usuarios y agencias, alta de hoteles y paquetes, guardado de
+favoritos, compras aleatorias de varios paquetes distintos por iteración y
+reseñas con puntaje/comentario aleatorios. La compra se envía mediante
+`POST /api/compras`; el puntaje y el comentario se guardan mediante
+`PUT /api/favoritos/:favorito_id` porque esa es la ruta de actualización que
+ofrece actualmente la API. No se cancelan las compras ni se eliminan los
+favoritos/reseñas al terminar una iteración, para que las compras sigan activas
+y los datos aparezcan en el panel mientras corre la prueba. Las ventas de vuelos
+individuales que se ejecutan como escenarios separados sí se reembolsan; los
+vuelos asociados a compras activas no. Todos los registros del recorrido quedan
+en la base descartable.
+
+Variables opcionales:
+
+- `BACKEND_URL`, `FLIGHT_API_URL`: URLs del entorno aislado.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: credenciales admin de ese entorno.
+- `MAX_VUS`: máximo de usuarios virtuales (por defecto 4; mínimo 2).
+- `POST_STRESS_THINK_TIME_SECONDS`: pausa al final de cada iteración (por defecto 0,1).
+
+Ejemplo desde la raíz:
+
+```sh
+POST_STRESS_ISOLATED=true \
+BACKEND_URL=http://localhost:13000 \
+FLIGHT_API_URL=http://localhost:13001 \
+ADMIN_EMAIL=admin \
+ADMIN_PASSWORD=123456 \
+npm run k6:stress:post
+```
+
+En PowerShell, definí esas mismas variables con `$env:NOMBRE = "valor"` antes
+de correr `npm run k6:stress:post`. Los puertos de ejemplo deben corresponder a
+los servicios descartables que prepares para la prueba.
+
+Si ejecutás k6 desde Docker, usá `/scripts/post-stress.js` y pasá las variables
+de confirmación, las dos URLs (con `host.docker.internal`) y las credenciales
+admin mediante `--env`; apuntalas a los puertos de las bases y servicios
+descartables, no a los servicios de desarrollo compartidos.
