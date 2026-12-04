@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { describe, beforeEach, after } from 'node:test';
 import jwt from 'jsonwebtoken';
 import { createAuthController } from '../../controllers/authController.js';
-import { usuarios } from '../../db/schema.js';
+import { agencia, usuarios } from '../../db/schema.js';
 
 const createResponse = () => ({
   statusCode: 200,
@@ -20,13 +20,15 @@ const createResponse = () => ({
 const createDatabase = ({
   selectResult = [],
   insertResult = [],
+  updateResult = [],
   selectError = null,
-  insertError = null
+  insertError = null,
+  updateError = null
 } = {}) => ({
   select() {
     return {
       from(table) {
-        assert.equal(table, usuarios);
+        assert.ok(table === usuarios || table === agencia);
         return {
           where: async () => {
             if (selectError) throw selectError;
@@ -45,6 +47,22 @@ const createDatabase = ({
             if (insertError) throw insertError;
             return insertResult;
           }
+        };
+      }
+    };
+  },
+  update() {
+    return {
+      set(values) {
+        return {
+          where: () => ({
+            returning: async () => {
+              if (updateError) throw updateError;
+              return updateResult.length
+                ? updateResult
+                : [{ id: 8, ...values, activo: values.activo ?? true }];
+            }
+          })
         };
       }
     };
@@ -196,5 +214,185 @@ describe('login', () => {
     }, res);
 
     assert.equal(res.statusCode, 500);
+  });
+});
+
+describe('gestión de usuarios', () => {
+  test('lista usuarios y devuelve 500 ante errores de consulta', async () => {
+    const database = {
+      select() {
+        return {
+          from() {
+            return {
+              orderBy: async () => { throw new Error('base caída'); }
+            };
+          }
+        };
+      }
+    };
+    const controller = createAuthController(database);
+    const res = createResponse();
+
+    await controller.listarUsuarios({}, res);
+    assert.equal(res.statusCode, 500);
+  });
+
+  test('crea un usuario validando campos y rol', async () => {
+    const res = createResponse();
+    const controller = createAuthController(createDatabase({
+      insertResult: [{ id: 9, nombre: 'Agencia', email: 'a@test.com', rol: 'agencia' }]
+    }));
+
+    await controller.createUser({
+      body: { nombre: 'Agencia', email: 'a@test.com', password: '123', rol: 'agencia' }
+    }, res);
+    assert.equal(res.statusCode, 400);
+
+    await controller.createUser({
+      body: { nombre: 'Agencia', email: 'a@test.com', password: 'clave123', rol: 'otro' }
+    }, res);
+    assert.equal(res.statusCode, 400);
+
+    await controller.createUser({
+      body: { nombre: 'Agencia', email: 'a@test.com', password: 'clave123', rol: 'agencia' }
+    }, res);
+    assert.equal(res.statusCode, 201);
+  });
+
+  test('crea un usuario y maneja email duplicado', async () => {
+    const duplicate = Object.assign(new Error('duplicado'), { code: '23505' });
+    const controller = createAuthController(createDatabase({ insertError: duplicate }));
+    const res = createResponse();
+
+    await controller.createUser({
+      body: { nombre: 'Agencia', email: 'a@test.com', password: 'clave123', rol: 'agencia' }
+    }, res);
+
+    assert.equal(res.statusCode, 409);
+  });
+
+  test('obtiene, modifica y consulta el perfil', async () => {
+    const usuario = {
+      id: 5,
+      nombre: 'Comprador',
+      email: 'comprador@test.com',
+      rol: 'comprador',
+      activo: true
+    };
+    const controller = createAuthController(createDatabase({
+      selectResult: [usuario],
+      updateResult: [{ ...usuario, nombre: 'Editado' }]
+    }));
+
+    const obtener = createResponse();
+    await controller.obtenerUsuario({ params: { usuario_id: '5' } }, obtener);
+    assert.equal(obtener.statusCode, 200);
+
+    const perfil = createResponse();
+    await controller.obtenerMiPerfil({ user: { id: 5 } }, perfil);
+    assert.equal(perfil.statusCode, 200);
+
+    const modificar = createResponse();
+    await controller.modificarMiPerfil({
+      user: { id: 5 },
+      body: { nombre: ' Editado ', email: 'comprador@test.com', password: 'clave123' }
+    }, modificar);
+    assert.equal(modificar.statusCode, 200);
+  });
+
+  test('valida identificadores y datos al modificar usuarios', async () => {
+    const controller = createAuthController(createDatabase());
+    const res = createResponse();
+
+    await controller.modificarUsuario({
+      params: { usuario_id: 'abc' },
+      user: { id: 1, rol: 'admin' },
+      body: {}
+    }, res);
+    assert.equal(res.statusCode, 400);
+
+    await controller.modificarUsuario({
+      params: { usuario_id: '5' },
+      user: { id: 1, rol: 'admin' },
+      body: { nombre: '', email: '' }
+    }, res);
+    assert.equal(res.statusCode, 400);
+
+    await controller.modificarUsuario({
+      params: { usuario_id: '5' },
+      user: { id: 1, rol: 'admin' },
+      body: { nombre: 'Comprador', email: 'c@test.com', rol: 'rol-invalido' }
+    }, res);
+    assert.equal(res.statusCode, 400);
+  });
+
+  test('modifica un usuario y rechaza su propio rol', async () => {
+    const usuario = { id: 1, rol: 'comprador' };
+    const controller = createAuthController(createDatabase({
+      selectResult: [usuario],
+      updateResult: [{ id: 1, nombre: 'Admin', rol: 'comprador', activo: true }]
+    }));
+    const res = createResponse();
+
+    await controller.modificarUsuario({
+      params: { usuario_id: '1' },
+      user: { id: 1, rol: 'admin' },
+      body: { nombre: 'Admin', email: 'admin@test.com', rol: 'comprador' }
+    }, res);
+    assert.equal(res.statusCode, 409);
+
+    await controller.modificarUsuario({
+      params: { usuario_id: '5' },
+      user: { id: 1, rol: 'admin' },
+      body: { nombre: 'Comprador', email: 'c@test.com', password: '123' }
+    }, res);
+    assert.equal(res.statusCode, 400);
+  });
+
+  test('desactiva un usuario y aplica restricciones', async () => {
+    let userLookups = 0;
+    const database = {
+      select() {
+        return {
+          from(table) {
+            return {
+              where: async () => {
+                userLookups++;
+                if (table === usuarios) return [{ id: 5, rol: 'comprador' }];
+                return [];
+              }
+            };
+          }
+        };
+      },
+      update() {
+        return {
+          set(values) {
+            return {
+              where() {
+                return {
+                  returning: async () => [{
+                    id: 5,
+                    nombre: 'Comprador',
+                    email: 'c@test.com',
+                    activo: values.activo
+                  }]
+                };
+              }
+            };
+          }
+        };
+      }
+    };
+    const controller = createAuthController(database);
+
+    const propio = createResponse();
+    await controller.eliminarUsuario({ params: { usuario_id: '1' }, user: { id: 1 } }, propio);
+    assert.equal(propio.statusCode, 409);
+
+    const desactivado = createResponse();
+    await controller.eliminarUsuario({ params: { usuario_id: '5' }, user: { id: 1 } }, desactivado);
+    assert.equal(desactivado.statusCode, 200);
+    assert.equal(userLookups >= 2, true);
   });
 });
