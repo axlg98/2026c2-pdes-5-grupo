@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { describe, beforeEach, after } from 'node:test';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { createAuthController } from '../../controllers/authController.js';
 import { agencia, usuarios } from '../../db/schema.js';
 
@@ -186,7 +187,8 @@ describe('login', () => {
       nombre: 'Ana',
       email: 'ana@test.com',
       rol: 'comprador',
-      activo: true
+      activo: true,
+      password: await bcrypt.hash('clave123', 4)
     };
     const controller = createAuthController(createDatabase({ selectResult: [usuario] }));
 
