@@ -17,6 +17,7 @@
   "keywords": [],
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
