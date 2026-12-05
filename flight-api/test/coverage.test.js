@@ -58,7 +58,7 @@ after(() => {
 
 test("auth rechaza credenciales faltantes, secret ausente y roles inválidos", () => {
   const res = createResponse();
-  assert.equal(auth({}, res, () => {}), res);
+  assert.equal(auth({ headers: {} }, res, () => {}), res);
   assert.equal(res.statusCode, 401);
 
   process.env.JWT_SECRET = "coverage-secret";
@@ -148,8 +148,9 @@ test("lista y obtiene vuelos con filtros y validaciones", async () => {
   database.select = () => ({
     from: () => ({
       innerJoin: () => ({
-        where: async () => result,
-        orderBy: async () => result
+        where: () => ({
+          orderBy: async () => result
+        })
       })
     })
   });
@@ -169,6 +170,13 @@ test("lista y obtiene vuelos con filtros y validaciones", async () => {
   }, listed);
   assert.equal(listed.statusCode, 200);
 
+  database.select = () => ({
+    from: () => ({
+      innerJoin: () => ({
+        where: async () => []
+      })
+    })
+  });
   const invalidId = createResponse();
   await controller.getFlight({ params: { id: "abc" } }, invalidId);
   assert.equal(invalidId.statusCode, 400);
