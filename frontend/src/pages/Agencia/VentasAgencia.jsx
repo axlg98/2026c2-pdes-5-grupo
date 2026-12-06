@@ -27,7 +27,7 @@ export default function VentasAgencia() {
         setCargando(false);
       }
     };
-    cargar();
+    void cargar();
   }, [user?.rol]);
 
   if (user?.rol === 'admin') {
