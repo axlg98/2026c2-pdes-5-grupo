@@ -1,6 +1,20 @@
 import { api } from './api';
 import { handleError } from './handleError';
 
+const userPath = (usuarioId) => {
+  const id = typeof usuarioId === 'number'
+    ? String(usuarioId)
+    : typeof usuarioId === 'string'
+      ? usuarioId
+      : '';
+
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+    throw new Error('ID de usuario no válido.');
+  }
+
+  return `/auth/users/${encodeURIComponent(id)}`;
+};
+
 export const registerService = async (userData) => {
   try {
     const response = await api.post('/auth/register', userData);
@@ -29,8 +43,9 @@ export const listarUsuariosService = async () => {
 };
 
 export const obtenerUsuarioService = async (usuarioId) => {
+  const path = userPath(usuarioId);
   try {
-    const response = await api.get(`/auth/users/${usuarioId}`);
+    const response = await api.get(path);
     return response.data;
   } catch (error) {
     return Promise.reject(handleError(error, 'No se pudo consultar el usuario.'));
@@ -47,8 +62,9 @@ export const crearUsuarioService = async (datos) => {
 };
 
 export const modificarUsuarioService = async (usuarioId, datos) => {
+  const path = userPath(usuarioId);
   try {
-    const response = await api.put(`/auth/users/${usuarioId}`, datos);
+    const response = await api.put(path, datos);
     return response.data;
   } catch (error) {
     return Promise.reject(handleError(error, 'No se pudo modificar el usuario.'));
@@ -56,8 +72,9 @@ export const modificarUsuarioService = async (usuarioId, datos) => {
 };
 
 export const desactivarUsuarioService = async (usuarioId) => {
+  const path = userPath(usuarioId);
   try {
-    const response = await api.delete(`/auth/users/${usuarioId}`);
+    const response = await api.delete(path);
     return response.data;
   } catch (error) {
     return Promise.reject(handleError(error, 'No se pudo desactivar el usuario.'));

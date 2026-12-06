@@ -155,6 +155,12 @@ erDiagram
 
 ### Levantar los contenedores
 
+Las APIs solo habilitan CORS para los orígenes indicados en `CORS_ORIGINS`
+(separados por comas). En desarrollo, el valor predeterminado es
+`http://localhost:5173`. En producción, configuralo en `.env` con el origen
+exacto del frontend, por ejemplo `CORS_ORIGINS=https://viajes.example.com`;
+no uses `*`.
+
 1. Para Windows:
    
 ```

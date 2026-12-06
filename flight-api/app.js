@@ -2,10 +2,17 @@ import cors from "cors";
 import express from "express";
 import { createRoutes } from "./routes.js";
 
-export const createApp = ({ database } = {}) => {
+export const createApp = ({
+  database,
+  corsOrigins = process.env.CORS_ORIGINS
+    ?? (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173')
+} = {}) => {
   const app = express();
+  const allowedOrigins = new Set(corsOrigins.split(',').map((origin) => origin.trim()).filter(Boolean));
   app.disable("x-powered-by");
-  app.use(cors());
+  app.use(cors({
+    origin: (origin, callback) => callback(null, Boolean(origin && allowedOrigins.has(origin)))
+  }));
   app.use(express.json());
   app.use(createRoutes(database));
   app.use((error, _req, res, _next) => {

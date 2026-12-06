@@ -18,12 +18,17 @@ import specs from './docs/swagger.js';
 export const createApp = ({
   database = db,
   healthCheck = () => pool.query('SELECT 1'),
-  flightApiClient
+  flightApiClient,
+  corsOrigins = process.env.CORS_ORIGINS
+    ?? (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173')
 } = {}) => {
   const app = express();
+  const allowedOrigins = new Set(corsOrigins.split(',').map((origin) => origin.trim()).filter(Boolean));
 
   app.disable('x-powered-by');
-  app.use(cors());
+  app.use(cors({
+    origin: (origin, callback) => callback(null, Boolean(origin && allowedOrigins.has(origin)))
+  }));
   app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(specs));
   app.use(express.json());
 

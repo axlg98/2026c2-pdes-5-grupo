@@ -156,6 +156,24 @@ describe('paquete query parameters', () => {
   });
 });
 
+describe('user ID request paths', () => {
+  it.each([
+    ['get', obtenerUsuarioService, ['1/../../admin']],
+    ['put', modificarUsuarioService, ['1?redirect=/admin', {}]],
+    ['delete', desactivarUsuarioService, ['%2Fadmin']]
+  ])('rejects unsafe IDs before making a %s request', async (method, service, args) => {
+    await expect(service(...args)).rejects.toThrow('ID de usuario no válido.');
+    expect(api[method]).not.toHaveBeenCalled();
+  });
+
+  it('accepts a positive safe integer represented as a number or string', async () => {
+    await obtenerUsuarioService(7);
+    await obtenerUsuarioService('8');
+    expect(api.get).toHaveBeenNthCalledWith(1, '/auth/users/7');
+    expect(api.get).toHaveBeenNthCalledWith(2, '/auth/users/8');
+  });
+});
+
 describe('storage and errors', () => {
   beforeEach(() => localStorage.clear());
 
