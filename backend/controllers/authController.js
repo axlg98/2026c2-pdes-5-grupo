@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '../db/connection.js';
 import { agencia, compra, favorito, usuarios } from '../db/schema.js';
@@ -7,6 +8,11 @@ import { ROLES, ROLES_ASIGNABLES } from '../constants/roles.js';
 const esMailDuplicado = (err) => {
     return err.code === '23505';
 }
+
+const hashPassword = async (password) => bcrypt.hash(password, 12);
+
+const esHashBcrypt = (password) => typeof password === 'string'
+    && /^\$2[aby]\$/.test(password);
 
 export const createAuthController = (database = db) => ({
     listarUsuarios: async(req, res) => {
@@ -50,6 +56,7 @@ export const createAuthController = (database = db) => ({
         const nombre = process.env.ADMIN_NAME || 'Administrador';
 
         if (!email || !password) return null;
+        const passwordHash = await hashPassword(password);
 
         const [existente] = await database.select({ id: usuarios.id })
             .from(usuarios)
@@ -57,14 +64,14 @@ export const createAuthController = (database = db) => ({
 
         if (existente) {
             const [actualizado] = await database.update(usuarios)
-                .set({ nombre, email, password, rol: ROLES.ADMIN, activo: true, actualizado_en: new Date() })
+                .set({ nombre, email, password: passwordHash, rol: ROLES.ADMIN, activo: true, actualizado_en: new Date() })
                 .where(eq(usuarios.id, existente.id))
                 .returning({ id: usuarios.id, email: usuarios.email, rol: usuarios.rol });
             return actualizado;
         }
 
         const [admin] = await database.insert(usuarios)
-            .values({ nombre, email, password, rol: ROLES.ADMIN, activo: true })
+            .values({ nombre, email, password: passwordHash, rol: ROLES.ADMIN, activo: true })
             .returning({ id: usuarios.id, email: usuarios.email, rol: usuarios.rol });
 
         return admin;
@@ -78,8 +85,9 @@ export const createAuthController = (database = db) => ({
             if(password.length < 6) {
                 return res.status(400).json({error: 'La contraseña debe ser mayor a 6 carácteres.'});
             }
+            const passwordHash = await hashPassword(password);
             const [nuevo] = await database.insert(usuarios)
-                                          .values({nombre,email,password,rol: ROLES.COMPRADOR})
+                                          .values({nombre,email,password: passwordHash,rol: ROLES.COMPRADOR})
                                           .returning({
                                             id: usuarios.id,
                                             nombre: usuarios.nombre,
@@ -107,9 +115,10 @@ export const createAuthController = (database = db) => ({
             if (!ROLES_ASIGNABLES.includes(rol)) {
                 return res.status(400).json({ error: 'Rol inválido.' });
             }
+            const passwordHash = await hashPassword(password);
 
             const [nuevo] = await database.insert(usuarios)
-                .values({ nombre, email, password, rol })
+                .values({ nombre, email, password: passwordHash, rol })
                 .returning({
                     id: usuarios.id,
                     nombre: usuarios.nombre,
@@ -149,7 +158,7 @@ export const createAuthController = (database = db) => ({
             email: email.trim(),
             actualizado_en: new Date()
         };
-        if (password) cambios.password = password;
+        if (password) cambios.password = await hashPassword(password);
         if (rol !== undefined) cambios.rol = rol;
         if (activo !== undefined) cambios.activo = Boolean(activo);
 
@@ -215,7 +224,7 @@ export const createAuthController = (database = db) => ({
             email: email.trim(),
             actualizado_en: new Date()
         };
-        if (password) cambios.password = password;
+        if (password) cambios.password = await hashPassword(password);
         try {
             const [actualizado] = await database.update(usuarios)
                 .set(cambios)
@@ -293,12 +302,27 @@ export const createAuthController = (database = db) => ({
             const [usuario] = await database.select().from(usuarios)
                                              .where(and(
                                                eq(usuarios.email, email),
-                                               eq(usuarios.password, password),
                                                eq(usuarios.activo, true)
                                              ));
-            
-            if(!usuario){
+
+            if (!usuario) {
                 return res.status(401).json({error: 'Credenciales inválidas.'});
+            }
+
+            let credencialesValidas;
+            if (esHashBcrypt(usuario.password)) {
+                credencialesValidas = await bcrypt.compare(password, usuario.password);
+            } else {
+                credencialesValidas = usuario.password === password;
+                if (credencialesValidas) {
+                    await database.update(usuarios)
+                        .set({ password: await hashPassword(password), actualizado_en: new Date() })
+                        .where(eq(usuarios.id, usuario.id));
+                }
+            }
+
+            if (!credencialesValidas) {
+                return res.status(401).json({error:'Credenciales inválidas.'});
             }
             
             const token = jwt.sign({id:usuario.id, email: usuario.email,

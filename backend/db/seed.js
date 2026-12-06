@@ -1,11 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { agencia, compra, favorito, hoteles, paquete, usuarios } from './schema.js';
 import { fixtureHotels, fixtureUsers } from '../fixtures.js';
 
 const upsertUser = async (database, fixture) => {
   await database.insert(usuarios)
-    .values(fixture)
+    .values({ ...fixture, password: await bcrypt.hash(fixture.password, 12) })
     .onConflictDoNothing({ target: usuarios.email });
   const [user] = await database.select().from(usuarios).where(eq(usuarios.email, fixture.email));
   return user;
