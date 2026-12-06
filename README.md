@@ -133,6 +133,13 @@ erDiagram
 | `ADMIN_NAME` | `Admin` | Nombre de la cuenta admin|
 | `ADMIN_EMAIL` | `admin` | Usuario/email de la cuenta admin. |
 | `ADMIN_PASSWORD` | `123456` | Contraseña inicial del administrador. |
+| `DEMO_BUYER_PASSWORD` | `.env` local | Contraseña de `comprador@ctv.com`. |
+| `DEMO_LUCIA_PASSWORD` | `.env` local | Contraseña de `lucia@comprador.com`. |
+| `DEMO_MARTIN_PASSWORD` | `.env` local | Contraseña de `martin@comprador.com`. |
+| `DEMO_SOFIA_PASSWORD` | `.env` local | Contraseña de `sofia@comprador.com`. |
+| `DEMO_AGENCIA_PASSWORD` | `.env` local | Contraseña de `agencia@ctv.com`. |
+| `DEMO_PATAGONIA_PASSWORD` | `.env` local | Contraseña de `patagonia@agencia.com`. |
+| `DEMO_SOLYMAR_PASSWORD` | `.env` local | Contraseña de `solymar@agencia.com`. |
 | `FLIGHT_API_URL` | `http://flights-api:3001` | URL interna de Flight API usada por el backend. |
 | `VITE_API_URL` | `http://localhost:3000/api` | URL del backend. |
 | `VITE_FLIGHT_API_URL` | `http://localhost:3001` | URL de Flight API que usa el frontend en el navegador. |
@@ -140,20 +147,30 @@ erDiagram
 ---
 # Usuarios creados por defecto
 
-| Usuario | Email | Password |
-|---|---|---|
-| `admin`       |           -               | `123456` |
-| `Comprador`	| `comprador@ctv.com`	    | `comprador123` |
-| `Comprador`	| `lucia@comprador.com`	    | `comprador123` |
-| `Comprador`	| `martin@comprador.com`	| `comprador123` |
-| `Comprador`	| `sofia@comprador.com`	    | `comprador123` |
-| `Agencia`	    | `agencia@ctv.com`	        | `agencia123` |
-| `Agencia`	    | `patagonia@agencia.com`	| `agencia123` |
-| `Agencia`	    | `solymar@agencia.com`	    | `agencia123` |
+| Rol | Email |
+|---|---|
+| Administrador | `admin` |
+| Comprador | `comprador@ctv.com` |
+| Comprador | `lucia@comprador.com` |
+| Comprador | `martin@comprador.com` |
+| Comprador | `sofia@comprador.com` |
+| Agencia | `agencia@ctv.com` |
+| Agencia | `patagonia@agencia.com` |
+| Agencia | `solymar@agencia.com` |
+
+Las contraseñas de las cuentas demo se leen del `.env` local (ignorado por
+Git). Copiá `.env.example` a `.env` y personalizá las variables `DEMO_*`.
+El seed aplica esas contraseñas también a las cuentas demo que ya existan.
 
 ## Cómo levantar el proyecto.
 
 ### Levantar los contenedores
+
+Las APIs solo habilitan CORS para los orígenes indicados en `CORS_ORIGINS`
+(separados por comas). En desarrollo, el valor predeterminado es
+`http://localhost:5173`. En producción, configuralo en `.env` con el origen
+exacto del frontend, por ejemplo `CORS_ORIGINS=https://viajes.example.com`;
+no uses `*`.
 
 1. Para Windows:
    

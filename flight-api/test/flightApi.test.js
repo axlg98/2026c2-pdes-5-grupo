@@ -27,6 +27,25 @@ test("GET /health responde el estado de la API", async () => {
   assert.equal(result.headers.get("x-powered-by"), null);
 });
 
+test("CORS permite solo orígenes configurados", async () => {
+  const app = createApp({
+    database: { execute: async () => [] },
+    corsOrigins: "https://frontend.example, http://localhost:5173"
+  });
+  const trusted = await response(app, "/health", {
+    headers: { Origin: "https://frontend.example" }
+  });
+  const untrusted = await response(app, "/health", {
+    headers: { Origin: "https://attacker.example" }
+  });
+
+  assert.equal(trusted.status, 200);
+  assert.equal(trusted.headers.get("access-control-allow-origin"), "https://frontend.example");
+  assert.equal(trusted.headers.get("access-control-allow-credentials"), null);
+  assert.equal(untrusted.status, 200);
+  assert.equal(untrusted.headers.get("access-control-allow-origin"), null);
+});
+
 test("GET /api/vuelos rechaza solicitudes sin JWT", async () => {
   const result = await response(createApp({ database: {} }), "/api/vuelos");
   assert.equal(result.status, 401);

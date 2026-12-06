@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const agenciaEmail = process.env.E2E_AGENCIA_EMAIL || 'agencia@ctv.com';
-const agenciaPassword = process.env.E2E_AGENCIA_PASSWORD || 'agencia123';
+const agenciaPassword = process.env.E2E_AGENCIA_PASSWORD || process.env.DEMO_AGENCIA_PASSWORD;
 
 async function login(request, email, password) {
   const response = await request.post('/api/auth/login', {
@@ -13,6 +13,8 @@ async function login(request, email, password) {
 }
 
 test.describe('API de Agencia', () => {
+  test.skip(!agenciaPassword, 'Configura DEMO_AGENCIA_PASSWORD en el .env local.');
+
   test('una agencia puede consultar sus propios datos', async ({ request }) => {
     const token = await login(request, agenciaEmail, agenciaPassword);
     const response = await request.get('/api/agencia/mia', {

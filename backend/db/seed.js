@@ -2,12 +2,16 @@ import { and, eq } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { agencia, compra, favorito, hoteles, paquete, usuarios } from './schema.js';
-import { fixtureHotels, fixtureUsers } from '../fixtures.js';
+import { fixtureHotels, getFixtureUsers } from '../fixtures.js';
 
 const upsertUser = async (database, fixture) => {
+  const password = await bcrypt.hash(fixture.password, 12);
   await database.insert(usuarios)
-    .values({ ...fixture, password: await bcrypt.hash(fixture.password, 12) })
-    .onConflictDoNothing({ target: usuarios.email });
+    .values({ ...fixture, password })
+    .onConflictDoUpdate({
+      target: usuarios.email,
+      set: { password }
+    });
   const [user] = await database.select().from(usuarios).where(eq(usuarios.email, fixture.email));
   return user;
 };
@@ -17,7 +21,7 @@ export const seedDatabase = async (
   { flightApiUrl = process.env.FLIGHT_API_URL || 'http://localhost:3001', fetchImpl = globalThis.fetch } = {}
 ) => {
   const usersByEmail = {};
-  for (const fixture of fixtureUsers) {
+  for (const fixture of getFixtureUsers()) {
     usersByEmail[fixture.email] = await upsertUser(database, fixture);
   }
 

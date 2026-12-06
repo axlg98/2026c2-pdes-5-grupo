@@ -67,6 +67,32 @@ describe('API de Hotel.', () => {
     assert.equal(response.headers.get('x-powered-by'), null);
   });
 
+  test('CORS permite el origen configurado y no expone respuestas a otros orígenes', async () => {
+    const corsApp = createApp({
+      database: createDatabase(),
+      healthCheck: async () => {},
+      corsOrigins: 'https://frontend.example, http://localhost:5173'
+    });
+    const corsServer = corsApp.listen(0);
+
+    try {
+      await new Promise((resolve) => corsServer.once('listening', resolve));
+      const corsUrl = `http://127.0.0.1:${corsServer.address().port}/health`;
+      const trusted = await fetch(corsUrl, { headers: { Origin: 'https://frontend.example' } });
+      const untrusted = await fetch(corsUrl, { headers: { Origin: 'https://attacker.example' } });
+
+      assert.equal(trusted.status, 200);
+      assert.equal(trusted.headers.get('access-control-allow-origin'), 'https://frontend.example');
+      assert.equal(trusted.headers.get('access-control-allow-credentials'), null);
+      assert.equal(untrusted.status, 200);
+      assert.equal(untrusted.headers.get('access-control-allow-origin'), null);
+    } finally {
+      await new Promise((resolve, reject) => {
+        corsServer.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
   test('GET /health responde error si falla la comprobación de base de datos', async (context) => {
     context.mock.method(console, 'error', () => {});
     const failingApp = createApp({

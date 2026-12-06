@@ -43,6 +43,14 @@ services:
       DB_USER: ${POSTGRES_USER:-ctv_user}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-ctv_password}
       FLIGHT_API_URL: ${FLIGHT_API_URL:-http://flights-api:3001}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DEMO_BUYER_PASSWORD: ${DEMO_BUYER_PASSWORD:-}
+      DEMO_LUCIA_PASSWORD: ${DEMO_LUCIA_PASSWORD:-}
+      DEMO_MARTIN_PASSWORD: ${DEMO_MARTIN_PASSWORD:-}
+      DEMO_SOFIA_PASSWORD: ${DEMO_SOFIA_PASSWORD:-}
+      DEMO_AGENCIA_PASSWORD: ${DEMO_AGENCIA_PASSWORD:-}
+      DEMO_PATAGONIA_PASSWORD: ${DEMO_PATAGONIA_PASSWORD:-}
+      DEMO_SOLYMAR_PASSWORD: ${DEMO_SOLYMAR_PASSWORD:-}
     depends_on:
       ctv-postgres:
         condition: service_healthy
@@ -103,6 +111,7 @@ services:
     environment:
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       DB_HOST: flights-postgres
       DB_PORT: 5432
       DB_NAME: ${FLIGHTS_POSTGRES_DB:-flights}

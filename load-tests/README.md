@@ -60,6 +60,11 @@ Los checks de respuesta confirman HTTP 200 y la forma básica del JSON esperado.
 Si falta un fixture, falla el login o no hay vuelos disponibles, el smoke test
 lo informa como check fallido en vez de contar la ejecución como exitosa.
 
+El recorrido requiere `BUYER_PASSWORD` y `AGENCY_PASSWORD` configuradas para
+las cuentas demo del entorno. Asignales respectivamente los valores de
+`DEMO_BUYER_PASSWORD` y `DEMO_AGENCIA_PASSWORD` del `.env` local; los scripts
+no contienen esos secretos.
+
 ### Stress de endpoints POST
 
 El recorrido POST crea usuarios, agencias, hoteles, aerolíneas, vuelos y paquetes.
