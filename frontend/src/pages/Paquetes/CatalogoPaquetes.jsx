@@ -38,7 +38,9 @@ export default function CatalogoPaquetes() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => cargar(filtrosIniciales), 0);
+    const timer = window.setTimeout(() => {
+      void cargar(filtrosIniciales);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [cargar]);
 
@@ -48,7 +50,7 @@ export default function CatalogoPaquetes() {
 
   const buscar = (event) => {
     event.preventDefault();
-    cargar(filtros);
+    void cargar(filtros);
   };
 
   const guardarFavorito = async (paquete) => {
