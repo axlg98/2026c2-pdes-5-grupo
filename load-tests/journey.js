@@ -10,12 +10,12 @@ const apiUrl = `${backendUrl}/api`;
 const credentials = {
   buyer: {
     email: __ENV.BUYER_EMAIL || 'comprador@ctv.com',
-    password: __ENV.BUYER_PASSWORD || 'comprador123',
+    password: __ENV.BUYER_PASSWORD,
     role: 'comprador'
   },
   agency: {
     email: __ENV.AGENCY_EMAIL || 'agencia@ctv.com',
-    password: __ENV.AGENCY_PASSWORD || 'agencia123',
+    password: __ENV.AGENCY_PASSWORD,
     role: 'agencia'
   },
   admin: {

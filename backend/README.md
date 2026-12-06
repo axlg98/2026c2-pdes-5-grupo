@@ -67,21 +67,9 @@ para restaurar la disponibilidad.
 
 ## Usuarios de demostración
 
-| Rol | Usuario | Contraseña |
-|---|---|---|
-| Administrador | `admin` | `123456` |
-| Comprador | `comprador@ctv.com` | `comprador123` |
-| Agencia | `agencia@ctv.com` | `agencia123` |
-
-Usuarios adicionales:
-
-| Rol | Usuario | Contraseña |
-|---|---|---|
-| Comprador | `lucia@comprador.com` | `comprador123` |
-| Comprador | `martin@comprador.com` | `comprador123` |
-| Comprador | `sofia@comprador.com` | `comprador123` |
-| Agencia | `patagonia@agencia.com` | `agencia123` |
-| Agencia | `solymar@agencia.com` | `agencia123` |
+Las cuentas demo se crean con las contraseñas `DEMO_*` del `.env` en la raíz
+del repositorio. Copiá `.env.example` a `.env` antes de iniciar el stack.
+El archivo `.env` está ignorado por Git y no debe subirse al repositorio.
 
 Docker carga automáticamente varios paquetes, favoritos y compras demo
 mediante `db/seed.js`.
