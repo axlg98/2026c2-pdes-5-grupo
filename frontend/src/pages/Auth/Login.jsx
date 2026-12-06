@@ -34,7 +34,7 @@ function Login() {
 
       setToken(token);
       setUser(usuario);
-      navigate(
+      await navigate(
         usuario.rol === 'agencia'
           ? '/agencia'
           : usuario.rol === 'comprador'

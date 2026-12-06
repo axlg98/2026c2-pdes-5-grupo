@@ -56,8 +56,8 @@ const GestionFavoritos = () => {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      cargarFavoritos();
-      cargarPaquetes();
+      void cargarFavoritos();
+      void cargarPaquetes();
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
