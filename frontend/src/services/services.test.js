@@ -159,7 +159,9 @@ describe('paquete query parameters', () => {
 describe('user ID request paths', () => {
   it.each([
     ['get', obtenerUsuarioService, ['1/../../admin']],
+    ['get', obtenerUsuarioService, ['1\n']],
     ['put', modificarUsuarioService, ['1?redirect=/admin', {}]],
+    ['put', modificarUsuarioService, ['9007199254740992', {}]],
     ['delete', desactivarUsuarioService, ['%2Fadmin']]
   ])('rejects unsafe IDs before making a %s request', async (method, service, args) => {
     await expect(service(...args)).rejects.toThrow('ID de usuario no válido.');

@@ -2,17 +2,18 @@ import { api } from './api';
 import { handleError } from './handleError';
 
 const userPath = (usuarioId) => {
-  const id = typeof usuarioId === 'number'
+  const rawId = typeof usuarioId === 'number'
     ? String(usuarioId)
     : typeof usuarioId === 'string'
       ? usuarioId
       : '';
+  const id = Number(rawId);
 
-  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+  if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(id) || String(id) !== rawId) {
     throw new Error('ID de usuario no válido.');
   }
 
-  return `/auth/users/${encodeURIComponent(id)}`;
+  return `/auth/users/${id}`;
 };
 
 export const registerService = async (userData) => {
