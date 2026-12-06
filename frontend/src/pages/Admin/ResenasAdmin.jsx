@@ -17,7 +17,7 @@ export default function ResenasAdmin() {
         setCargando(false);
       }
     };
-    cargar();
+    void cargar();
   }, []);
 
   return (

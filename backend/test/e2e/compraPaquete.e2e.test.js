@@ -5,12 +5,6 @@ test.use({
   launchOptions: { slowMo: 400 }
 });
 
-const pausarParaInspeccion = async (page) => {
-  if (process.env.PWDEBUG === '1') {
-    await page.pause();
-  }
-};
-
 test('un comprador se registra, reseña y compra un paquete favorito', async ({ page }) => {
   const usuario = {
     nombre: 'Comprador E2E',
@@ -160,7 +154,6 @@ test('un comprador se registra, reseña y compra un paquete favorito', async ({ 
   const requestRegistro = await solicitudRegistro;
   expect(requestRegistro.postDataJSON()).toEqual(usuario);
   await expect(page.getByRole('status')).toContainText('Cuenta creada correctamente');
-  await pausarParaInspeccion(page);
 
   await page.getByRole('link', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -177,7 +170,6 @@ test('un comprador se registra, reseña y compra un paquete favorito', async ({ 
     password: usuario.password
   });
   await expect(page).toHaveURL(/\/paquetes$/);
-  await pausarParaInspeccion(page);
 
   await page.getByLabel('Palabra clave').fill(paquete.nombre);
   const solicitudBusqueda = page.waitForRequest((request) =>
@@ -191,7 +183,6 @@ test('un comprador se registra, reseña y compra un paquete favorito', async ({ 
     has: page.getByRole('heading', { name: paquete.nombre })
   });
   await expect(tarjetaPaquete).toBeVisible();
-  await pausarParaInspeccion(page);
 
   const solicitudFavorito = page.waitForRequest((request) =>
     request.url().endsWith('/api/favoritos') && request.method() === 'POST'
@@ -200,7 +191,6 @@ test('un comprador se registra, reseña y compra un paquete favorito', async ({ 
   const requestFavorito = await solicitudFavorito;
   expect(requestFavorito.postDataJSON()).toEqual({ paquete_id: paquete.paquete_id });
   await expect(page.getByRole('status')).toContainText('¡Paquete guardado!');
-  await pausarParaInspeccion(page);
 
   await page.getByRole('link', { name: 'Favoritos' }).click();
   await expect(page).toHaveURL(/\/favoritos$/);
@@ -227,7 +217,6 @@ test('un comprador se registra, reseña y compra un paquete favorito', async ({ 
   await expect(tarjetaFavorito).toContainText(
     'Excelente experiencia; el hotel y los vuelos estuvieron muy bien.'
   );
-  await pausarParaInspeccion(page);
 
   await tarjetaFavorito.getByRole('button', { name: 'Comprar paquete' }).click();
   const dialogoCompra = page.getByRole('dialog');
@@ -246,5 +235,4 @@ test('un comprador se registra, reseña y compra un paquete favorito', async ({ 
   expect(requestCompra.headers().authorization).toMatch(/^Bearer /);
   await expect(page.getByRole('status')).toContainText('¡Paquete comprado con éxito!');
   expect(compra.compra_id).toBe(9001);
-  await pausarParaInspeccion(page);
 });
