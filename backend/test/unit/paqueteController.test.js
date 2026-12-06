@@ -91,6 +91,39 @@ describe('listar Paquetes', () => {
     assert.equal(res.body.paquetes.length, 2);
   });
 
+  test('combina búsqueda por palabra clave, destino y origen', async () => {
+    const paquetes = [
+      {
+        paquete_id: 1,
+        nombre: 'Escapada a Bariloche',
+        destino: 'Bariloche',
+        origen: 'Buenos Aires',
+        precio: '200000'
+      },
+      {
+        paquete_id: 2,
+        nombre: 'Escapada a Bariloche',
+        destino: 'Bariloche',
+        origen: 'Buenos Aires',
+        precio: '300000'
+      }
+    ];
+    const controller = createPaqueteController(createDatabase({ paquetes }));
+
+    await controller.listarPublico({
+      query: {
+        palabraClave: 'bariloche',
+        destino: 'bariloche',
+        origen: 'buenos aires',
+        precioMin: '150000',
+        precioMax: '250000'
+      }
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.paquetes.map((item) => item.paquete_id), [1]);
+  });
+
   test('500 si falla la consulta', async (context) => {
     context.mock.method(console, 'error', () => {});
     const controller = createPaqueteController(createDatabase({
