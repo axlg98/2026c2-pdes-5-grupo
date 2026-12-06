@@ -64,6 +64,7 @@ describe('API de Hotel.', () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(body, { status: 'ok' });
+    assert.equal(response.headers.get('x-powered-by'), null);
   });
 
   test('GET /health responde error si falla la comprobación de base de datos', async (context) => {
