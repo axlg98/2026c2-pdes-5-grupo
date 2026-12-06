@@ -64,6 +64,28 @@ describe('API de Hotel.', () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(body, { status: 'ok' });
+    assert.equal(response.headers.get('x-powered-by'), null);
+  });
+
+  test('GET /health responde error si falla la comprobación de base de datos', async (context) => {
+    context.mock.method(console, 'error', () => {});
+    const failingApp = createApp({
+      database: createDatabase(),
+      healthCheck: async () => { throw new Error('base caída'); }
+    });
+    const failingServer = failingApp.listen(0);
+
+    try {
+      await new Promise((resolve) => failingServer.once('listening', resolve));
+      const response = await fetch(`http://127.0.0.1:${failingServer.address().port}/health`);
+
+      assert.equal(response.status, 500);
+      assert.deepEqual(await response.json(), { status: 'error' });
+    } finally {
+      await new Promise((resolve, reject) => {
+        failingServer.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
   });
 
   test('GET /api/hoteles devuelve hoteles', async () => {

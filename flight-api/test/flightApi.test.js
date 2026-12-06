@@ -24,6 +24,7 @@ test("GET /health responde el estado de la API", async () => {
   const result = await response(createApp({ database }), "/health");
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { status: "ok" });
+  assert.equal(result.headers.get("x-powered-by"), null);
 });
 
 test("GET /api/vuelos rechaza solicitudes sin JWT", async () => {

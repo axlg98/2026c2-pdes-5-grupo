@@ -22,6 +22,7 @@ export const createApp = ({
 } = {}) => {
   const app = express();
 
+  app.disable('x-powered-by');
   app.use(cors());
   app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(specs));
   app.use(express.json());
