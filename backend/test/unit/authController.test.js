@@ -24,7 +24,8 @@ const createDatabase = ({
   updateResult = [],
   selectError = null,
   insertError = null,
-  updateError = null
+  updateError = null,
+  onUpdate = () => {}
 } = {}) => ({
   select() {
     return {
@@ -59,6 +60,7 @@ const createDatabase = ({
   update() {
     return {
       set(values) {
+        onUpdate(values);
         return {
           where: () => ({
             returning: async () => {
@@ -208,6 +210,76 @@ describe('login', () => {
 
     const payload = jwt.verify(res.body.token, process.env.JWT_SECRET);
     assert.equal(payload.id, usuario.id);
+  });
+
+  test('rechaza una contraseña incorrecta para un hash bcrypt', async () => {
+    const usuario = {
+      id: 8,
+      nombre: 'Ana',
+      email: 'ana@test.com',
+      rol: 'comprador',
+      activo: true,
+      password: await bcrypt.hash('clave-correcta', 4)
+    };
+    const controller = createAuthController(createDatabase({ selectResult: [usuario] }));
+
+    await controller.login({
+      body: { email: usuario.email, password: 'clave-incorrecta' }
+    }, res);
+
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error, 'Credenciales inválidas.');
+  });
+
+  test('migra una contraseña legada a bcrypt al iniciar sesión', async () => {
+    const usuario = {
+      id: 8,
+      nombre: 'Ana',
+      email: 'ana@test.com',
+      rol: 'comprador',
+      activo: true,
+      password: 'clave-legada'
+    };
+    let passwordActualizada;
+    const controller = createAuthController(createDatabase({
+      selectResult: [usuario],
+      onUpdate: (values) => {
+        passwordActualizada = values.password;
+      }
+    }));
+
+    await controller.login({
+      body: { email: usuario.email, password: usuario.password }
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.notEqual(passwordActualizada, usuario.password);
+    assert.equal(await bcrypt.compare(usuario.password, passwordActualizada), true);
+  });
+
+  test('rechaza contraseña legada incorrecta sin migrarla', async () => {
+    const usuario = {
+      id: 8,
+      nombre: 'Ana',
+      email: 'ana@test.com',
+      rol: 'comprador',
+      activo: true,
+      password: 'clave-legada'
+    };
+    let cantidadActualizaciones = 0;
+    const controller = createAuthController(createDatabase({
+      selectResult: [usuario],
+      onUpdate: () => {
+        cantidadActualizaciones += 1;
+      }
+    }));
+
+    await controller.login({
+      body: { email: usuario.email, password: 'incorrecta' }
+    }, res);
+
+    assert.equal(res.statusCode, 401);
+    assert.equal(cantidadActualizaciones, 0);
   });
 
   test('500 si falla la base de datos', async () => {
@@ -366,6 +438,32 @@ describe('gestión de usuarios', () => {
       body: { nombre: 'Comprador', email: 'c@test.com', password: '123' }
     }, res);
     assert.equal(res.statusCode, 400);
+  });
+
+  test('hashea la contraseña al modificar un usuario', async () => {
+    const usuario = { id: 2, rol: 'comprador' };
+    let passwordActualizada;
+    const controller = createAuthController(createDatabase({
+      selectResult: [usuario],
+      onUpdate: (values) => {
+        passwordActualizada = values.password;
+      }
+    }));
+    const res = createResponse();
+
+    await controller.modificarUsuario({
+      params: { usuario_id: '2' },
+      user: { id: 1, rol: 'admin' },
+      body: {
+        nombre: 'Comprador',
+        email: 'comprador@test.com',
+        password: 'nueva-clave'
+      }
+    }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.notEqual(passwordActualizada, 'nueva-clave');
+    assert.equal(await bcrypt.compare('nueva-clave', passwordActualizada), true);
   });
 
   test('desactiva un usuario y aplica restricciones', async () => {
