@@ -90,7 +90,7 @@ export default function GestionUsuarios() {
 
   return (
     <main className="users-admin-page">
-      <h1>ABM de usuarios</h1>
+      <h1>Panel de usuarios</h1>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {mensaje && <p className="inline-success" role="status">{mensaje}</p>}
 

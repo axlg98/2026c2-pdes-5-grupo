@@ -26,10 +26,15 @@ export const seedDatabase = async (
   }
 
   for (const hotelFixture of fixtureHotels) {
-    const [exists] = await database.select({ id: hoteles.id })
+    const [exists] = await database.select({ id: hoteles.id, foto: hoteles.foto })
       .from(hoteles)
       .where(eq(hoteles.nombre, hotelFixture.nombre));
     if (!exists) await database.insert(hoteles).values(hotelFixture);
+    else if (exists.foto === 'https://images.unsplash.com/photo-1551887373-6d2c0e8caa8b') {
+      await database.update(hoteles)
+        .set({ foto: hotelFixture.foto })
+        .where(eq(hoteles.id, exists.id));
+    }
   }
 
   const hotelRows = await database.select().from(hoteles);

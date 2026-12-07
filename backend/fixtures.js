@@ -19,6 +19,6 @@ export const getFixtureUsers = (environment = process.env) => fixtureUsers.map((
 
 export const fixtureHotels = [
   { nombre: 'Hotel Catedral', destino: 'Bariloche', foto: 'https://images.unsplash.com/photo-1566073771259-6a8506099945' },
-  { nombre: 'Hotel Mendoza Plaza', destino: 'Mendoza', foto: 'https://images.unsplash.com/photo-1551887373-6d2c0e8caa8b' },
+  { nombre: 'Hotel Mendoza Plaza', destino: 'Mendoza', foto: 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80' },
   { nombre: 'Hotel Puerto Madero', destino: 'Buenos Aires', foto: 'https://images.unsplash.com/photo-1564501049412-61c2a3083791' }
 ];

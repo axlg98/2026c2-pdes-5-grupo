@@ -83,7 +83,7 @@ export default function GestionAgencias() {
 
   return (
     <main className="agency-admin-page">
-      <h1>ABM de agencias</h1>
+      <h1>Panel de agencias</h1>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {mensaje && <p className="inline-success" role="status">{mensaje}</p>}
 
