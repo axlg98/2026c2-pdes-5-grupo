@@ -15,6 +15,7 @@ COPY --chown=node:node db ./db
 COPY --chown=node:node docs ./docs
 COPY --chown=node:node drizzle ./drizzle
 COPY --chown=node:node middlewares ./middlewares
+COPY --chown=node:node observability ./observability
 COPY --chown=node:node routes ./routes
 COPY --chown=node:node services ./services
 

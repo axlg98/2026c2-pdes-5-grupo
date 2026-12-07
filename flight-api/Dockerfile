@@ -13,6 +13,7 @@ COPY --chown=node:node controllers ./controllers
 COPY --chown=node:node db ./db
 COPY --chown=node:node drizzle ./drizzle
 COPY --chown=node:node middleware ./middleware
+COPY --chown=node:node observability ./observability
 
 EXPOSE 3001
 

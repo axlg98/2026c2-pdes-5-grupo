@@ -67,6 +67,17 @@ describe('API de Hotel.', () => {
     assert.equal(response.headers.get('x-powered-by'), null);
   });
 
+  test('GET /metrics expone métricas HTTP para Prometheus', async () => {
+    await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseUrl}/metrics`);
+    const body = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/plain/);
+    assert.match(body, /# TYPE http_requests_total counter/);
+    assert.match(body, /http_requests_total\{method="GET",route="\/health",status="200"\}/);
+  });
+
   test('CORS permite el origen configurado y no expone respuestas a otros orígenes', async () => {
     const corsApp = createApp({
       database: createDatabase(),
