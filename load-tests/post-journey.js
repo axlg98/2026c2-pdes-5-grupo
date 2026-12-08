@@ -81,18 +81,17 @@ const login = (email, password, expectedRole) => {
 
 const uniqueSuffix = () => `${__VU}-${__ITER}-${Date.now()}`;
 const randomItem = (items) => items[Math.floor(Math.random() * items.length)];
+const buyerNames = [
+  'Comprador Demo',
+  'Lucia Fernandez',
+  'Martin Rojas',
+  'Sofia Alvarez',
+  'Valentina Torres'
+];
+const buyerNameForVu = (vu) => buyerNames[(vu - 1) % buyerNames.length];
 const dateAfterDays = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000)
   .toISOString()
   .slice(0, 10);
-
-const shuffle = (items) => {
-  const shuffled = [...items];
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
-  }
-  return shuffled;
-};
 
 const createFlight = (name, airlineId, codigo, fecha, origen, destino, token) => {
   const body = requireValue(postJson(
@@ -140,13 +139,16 @@ export const runPostJourney = (adminToken, runId) => {
   const suffix = uniqueSuffix();
   const password = 'stress-password';
   const buyerEmail = `stress-buyer-${runId}-${__VU}@example.test`;
+  const buyerName = buyerNameForVu(__VU);
   const agencyEmail = `stress-agency-${suffix}@example.test`;
   const agencyBusinessEmail = `stress-business-${suffix}@example.test`;
   const passenger = `Stress ${suffix}`;
   const destinations = [
-    { nombre: 'Bariloche', precio: 100000 },
-    { nombre: 'Mendoza', precio: 120000 },
-    { nombre: 'Salta', precio: 140000 }
+    { nombre: 'Bariloche de ensueño', destino: 'Bariloche', precio: 100000 },
+    { nombre: 'Mendoza y sus vinos', destino: 'Mendoza', precio: 120000 },
+    { nombre: 'Patagonia Premium', destino: 'Patagonia', precio: 160000 },
+    { nombre: 'Mendoza Deluxe', destino: 'Córdoba', precio: 180000 },
+    { nombre: 'Aventura Ushuaia', destino: 'Ushuaia', precio: 140000 }
   ];
 
   requireValue(
@@ -160,7 +162,7 @@ export const runPostJourney = (adminToken, runId) => {
 
   if (__ITER === 0) {
     requireValue(postJson('POST /api/auth/register', `${apiUrl}/auth/register`, null, {
-      nombre: `Comprador Stress VU ${__VU}`,
+      nombre: buyerName,
       email: buyerEmail,
       password
     }), 'registro de comprador');
@@ -204,7 +206,7 @@ export const runPostJourney = (adminToken, runId) => {
       `S${flightCodeSuffix}${flightDateSuffix}O`,
       fechaIda,
       'Buenos Aires',
-      destination.nombre,
+      destination.destino,
       agencyToken
     );
     const inbound = createFlight(
@@ -212,13 +214,13 @@ export const runPostJourney = (adminToken, runId) => {
       airlineId,
       `S${flightCodeSuffix}${flightDateSuffix}R`,
       fechaVuelta,
-      destination.nombre,
+      destination.destino,
       'Buenos Aires',
       agencyToken
     );
     const hotelResponse = requireValue(postJson('POST /api/hoteles', `${apiUrl}/hoteles`, adminToken, {
       nombre: `Hotel Stress ${destination.nombre} ${suffix}`,
-      destino: destination.nombre,
+      destino: destination.destino,
       foto: 'https://example.test/hotel.jpg'
     }), `creación de hotel ${destination.nombre}`);
     const hotel = requireValue(hotelResponse.hotel, `hotel ${destination.nombre}`);
@@ -227,10 +229,10 @@ export const runPostJourney = (adminToken, runId) => {
       `${apiUrl}/agencia/paquetes`,
       agencyToken,
       {
-        nombre: `Paquete Stress ${destination.nombre} ${suffix}`,
+        nombre: destination.nombre,
         descripcion: `Paquete para prueba de stress con destino ${destination.nombre}.`,
         origen: 'Buenos Aires',
-        destino: destination.nombre,
+        destino: destination.destino,
         precio: destination.precio,
         hotel_id: hotel.id,
         vuelo_ida_id: outbound.id,
@@ -246,12 +248,11 @@ export const runPostJourney = (adminToken, runId) => {
       ),
       outbound,
       inbound,
-      destino: destination.nombre
+      destino: destination.destino
     };
   });
 
-  const purchaseCount = 2 + Math.floor(Math.random() * (packages.length - 1));
-  const selectedPackages = shuffle(packages).slice(0, purchaseCount);
+  const selectedPackages = [...packages];
   const reviewComments = [
     'Excelente experiencia, muy recomendable.',
     'Buen paquete y organización.',
@@ -260,15 +261,12 @@ export const runPostJourney = (adminToken, runId) => {
     'Muy buena relación entre precio y servicio.'
   ];
 
-  selectedPackages.forEach((selectedPackage, index) => {
-    const favorite = requireValue(postJson('POST /api/favoritos', `${apiUrl}/favoritos`, buyerToken, {
-      paquete_id: selectedPackage.paqueteId
-    }), `guardar favorito ${selectedPackage.destino}`);
-    const favoriteId = requireValue(
-      favorite.favorito?.favorito_id,
-      `id de favorito ${selectedPackage.destino}`
-    );
+  const favoriteCount = 2 + Math.floor(Math.random() * (packages.length - 1));
+  const favoritePackages = [...packages]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, favoriteCount);
 
+  selectedPackages.forEach((selectedPackage, index) => {
     const purchase = requireValue(postJson('POST /api/compras', `${apiUrl}/compras`, buyerToken, {
       paquete_id: selectedPackage.paqueteId,
       nombre_pasajero: `${passenger} ${index + 1}`
@@ -279,12 +277,21 @@ export const runPostJourney = (adminToken, runId) => {
       'POST /api/compras: compra creada con estado activo': () => purchaseIsActive
     });
     requireValue(purchaseIsActive, `compra activa ${selectedPackage.destino}`);
+  });
 
+  favoritePackages.forEach((favoritePackage) => {
+    const favorite = requireValue(postJson('POST /api/favoritos', `${apiUrl}/favoritos`, buyerToken, {
+      paquete_id: favoritePackage.paqueteId
+    }), `guardar favorito ${favoritePackage.destino}`);
+    const favoriteId = requireValue(
+      favorite.favorito?.favorito_id,
+      `id de favorito ${favoritePackage.destino}`
+    );
     const rating = Math.floor(Math.random() * 11);
-    const reviewComment = `${randomItem(reviewComments)} ${selectedPackage.destino} (${suffix})`;
+    const reviewComment = `${randomItem(reviewComments)} ${favoritePackage.destino} (${suffix})`;
     requireValue(
       putFavoriteReview(favoriteId, buyerToken, rating, reviewComment),
-      `guardar reseña de ${selectedPackage.destino}`
+      `guardar reseña de ${favoritePackage.destino}`
     );
   });
 

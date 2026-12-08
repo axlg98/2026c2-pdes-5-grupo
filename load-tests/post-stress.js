@@ -2,9 +2,9 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { runPostJourney } from './post-journey.js';
 
-const maxVUs = Number(__ENV.MAX_VUS || '4');
-if (!Number.isInteger(maxVUs) || maxVUs < 2) {
-  throw new Error('MAX_VUS debe ser un entero igual o mayor que 2.');
+const maxVUs = Number(__ENV.MAX_VUS || '5');
+if (!Number.isInteger(maxVUs) || maxVUs < 5) {
+  throw new Error('MAX_VUS debe ser un entero igual o mayor que 5.');
 }
 
 export const options = {

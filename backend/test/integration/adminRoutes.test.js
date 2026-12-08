@@ -67,6 +67,18 @@ test('GET /api/admin/reportes es solo para admin y entrega los tops', async () =
   assert.deepEqual(body.destinosMasVendidos, []);
 });
 
+test('GET /metrics incluye métricas de los reportes top cinco', async () => {
+  const response = await get('/metrics');
+  const exposition = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/plain/);
+  assert.match(exposition, /# TYPE ctv_top_user_purchases gauge/);
+  assert.match(exposition, /# TYPE ctv_top_package_purchases gauge/);
+  assert.match(exposition, /# TYPE ctv_top_package_favorites gauge/);
+  assert.match(exposition, /# TYPE ctv_top_destination_review_average gauge/);
+});
+
 test('GET /api/favoritos/resenas es solo para admin', async () => {
   const noAutorizado = await get('/api/favoritos/resenas', tokenComprador);
   assert.equal(noAutorizado.status, 403);

@@ -203,6 +203,9 @@ de vuelos. Prometheus consulta ambos servicios cada 15 segundos; se registran
 la cantidad de requests y su latencia (histograma con buckets), agrupadas por
 servicio, método, ruta y código HTTP. No se cuenta el propio endpoint `/metrics`
 y las rutas desconocidas se agrupan como `unmatched`.
+El backend también publica los tops de usuarios por compras activas, paquetes
+más comprados y favoritos, y destinos con mejor promedio de reseñas; el dashboard
+incluye sus paneles Top 5. Las reseñas consideran únicamente favoritos con puntaje.
 
 Promtail recoge los logs de contenedores Docker en formato `json-file` desde
 `/var/lib/docker/containers` y los envía a Loki. Grafana ya viene configurado
@@ -215,7 +218,7 @@ al socket de control de Docker.
 2. Abrí Grafana en http://localhost:3002 e iniciá sesión con `admin` / `admin`
    (o los valores configurados en `GRAFANA_USER` y `GRAFANA_PASSWORD`).
 3. En **Dashboards → CTV**, abrí **CTV - Observabilidad**. Incluye requests
-   por segundo, tasa de errores 5xx, latencia p95 y logs de contenedores.
+   por segundo, tasa de errores 5xx, latencia p95, logs y reportes Top 5.
 4. En **Explore**, elegí Prometheus para consultar, por ejemplo:
    - `rate(http_requests_total[5m])`
    - `histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m])))`

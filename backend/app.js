@@ -14,6 +14,7 @@ import { ROLES } from './constants/roles.js';
 import swaggerUI from 'swagger-ui-express';
 import specs from './docs/swagger.js';
 import { createHttpMetrics } from './observability/httpMetrics.js';
+import { renderTopFiveReportMetrics } from './observability/reportMetrics.js';
 
 
 export const createApp = ({
@@ -35,8 +36,15 @@ export const createApp = ({
   app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(specs));
   app.use(express.json());
 
-  app.get('/metrics', (_req, res) => {
-    res.type('text/plain; version=0.0.4; charset=utf-8').send(metrics.render());
+  app.get('/metrics', async (_req, res) => {
+    try {
+      const reportMetrics = await renderTopFiveReportMetrics(database);
+      res.type('text/plain; version=0.0.4; charset=utf-8')
+        .send(`${metrics.render()}${reportMetrics}`);
+    } catch (error) {
+      console.error('Error loading report metrics:', error);
+      res.status(500).type('text/plain').send('Unable to collect report metrics.');
+    }
   });
 
   app.get('/health', async (req, res) => {
