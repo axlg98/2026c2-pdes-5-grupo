@@ -67,8 +67,9 @@ para restaurar la disponibilidad.
 
 ## Usuarios de demostración
 
-Las cuentas demo se crean con las contraseñas `DEMO_*` del `.env` en la raíz
-del repositorio. Copiá `.env.example` a `.env` antes de iniciar el stack.
+Las cuentas demo se crean al iniciar el backend. En Docker Compose, todas
+tienen por defecto la contraseña `123456`; se puede personalizar mediante las
+variables `DEMO_*` del `.env` en la raíz del repositorio.
 El archivo `.env` está ignorado por Git y no debe subirse al repositorio.
 
 Docker carga automáticamente varios paquetes, favoritos y compras demo

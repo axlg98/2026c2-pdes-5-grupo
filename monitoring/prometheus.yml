@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: ctv-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ctv-backend:3000"]
+        labels:
+          servicio: "Backend CTV"
+
+  - job_name: flights-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["flights-api:3001"]
+        labels:
+          servicio: "API de vuelos"

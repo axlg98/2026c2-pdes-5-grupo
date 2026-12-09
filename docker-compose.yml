@@ -27,7 +27,8 @@ services:
 
   ctv-backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: ctv-backend
     ports:
       - "3000:3000"
@@ -44,18 +45,87 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-ctv_password}
       FLIGHT_API_URL: ${FLIGHT_API_URL:-http://flights-api:3001}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
-      DEMO_BUYER_PASSWORD: ${DEMO_BUYER_PASSWORD:-}
-      DEMO_LUCIA_PASSWORD: ${DEMO_LUCIA_PASSWORD:-}
-      DEMO_MARTIN_PASSWORD: ${DEMO_MARTIN_PASSWORD:-}
-      DEMO_SOFIA_PASSWORD: ${DEMO_SOFIA_PASSWORD:-}
-      DEMO_AGENCIA_PASSWORD: ${DEMO_AGENCIA_PASSWORD:-}
-      DEMO_PATAGONIA_PASSWORD: ${DEMO_PATAGONIA_PASSWORD:-}
-      DEMO_SOLYMAR_PASSWORD: ${DEMO_SOLYMAR_PASSWORD:-}
+      DEMO_BUYER_PASSWORD: ${DEMO_BUYER_PASSWORD:-123456}
+      DEMO_LUCIA_PASSWORD: ${DEMO_LUCIA_PASSWORD:-123456}
+      DEMO_MARTIN_PASSWORD: ${DEMO_MARTIN_PASSWORD:-123456}
+      DEMO_SOFIA_PASSWORD: ${DEMO_SOFIA_PASSWORD:-123456}
+      DEMO_AGENCIA_PASSWORD: ${DEMO_AGENCIA_PASSWORD:-123456}
+      DEMO_PATAGONIA_PASSWORD: ${DEMO_PATAGONIA_PASSWORD:-123456}
+      DEMO_SOLYMAR_PASSWORD: ${DEMO_SOLYMAR_PASSWORD:-123456}
     depends_on:
       ctv-postgres:
         condition: service_healthy
       flights-api:
         condition: service_healthy
+
+  # =========================
+  # OBSERVABILITY
+  # =========================
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: ctv-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - ctv-backend
+      - flights-api
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: ctv-loki
+    command:
+      - -config.file=/etc/loki/config.yml
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.5.0
+    container_name: ctv-promtail
+    user: "0:0"
+    command:
+      - -config.file=/etc/promtail/config.yml
+    volumes:
+      - type: bind
+        source: /var/lib/docker/containers
+        target: /var/lib/docker/containers
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./monitoring/promtail.yml:/etc/promtail/config.yml:ro
+      - promtail_positions:/tmp/promtail
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: ctv-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
 
   # =========================
   # CTV FRONTEND
@@ -104,7 +174,8 @@ services:
 
   flights-api:
     build:
-      context: ./flight-api
+      context: .
+      dockerfile: flight-api/Dockerfile
     container_name: flights-api
     ports:
       - "3001:3001"
@@ -130,3 +201,7 @@ services:
 volumes:
   ctv_postgres_data:
   flights_postgres_data:
+  prometheus_data:
+  loki_data:
+  promtail_positions:
+  grafana_data:

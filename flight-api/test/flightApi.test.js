@@ -27,6 +27,17 @@ test("GET /health responde el estado de la API", async () => {
   assert.equal(result.headers.get("x-powered-by"), null);
 });
 
+test("GET /metrics expone métricas HTTP para Prometheus", async () => {
+  const result = await response(createApp({ database: {} }), "/metrics");
+  const body = await result.text();
+
+  assert.equal(result.status, 200);
+  assert.match(result.headers.get("content-type"), /text\/plain/);
+  assert.match(body, /# TYPE http_requests_total counter/);
+  assert.match(body, /# TYPE ctv_http_request_duration_p95_seconds gauge/);
+  assert.doesNotMatch(body, /http_request_duration_seconds_(?:bucket|count|sum)/);
+});
+
 test("CORS permite solo orígenes configurados", async () => {
   const app = createApp({
     database: { execute: async () => [] },

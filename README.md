@@ -133,16 +133,18 @@ erDiagram
 | `ADMIN_NAME` | `Admin` | Nombre de la cuenta admin|
 | `ADMIN_EMAIL` | `admin` | Usuario/email de la cuenta admin. |
 | `ADMIN_PASSWORD` | `123456` | Contraseña inicial del administrador. |
-| `DEMO_BUYER_PASSWORD` | `.env` local | Contraseña de `comprador@ctv.com`. |
-| `DEMO_LUCIA_PASSWORD` | `.env` local | Contraseña de `lucia@comprador.com`. |
-| `DEMO_MARTIN_PASSWORD` | `.env` local | Contraseña de `martin@comprador.com`. |
-| `DEMO_SOFIA_PASSWORD` | `.env` local | Contraseña de `sofia@comprador.com`. |
-| `DEMO_AGENCIA_PASSWORD` | `.env` local | Contraseña de `agencia@ctv.com`. |
-| `DEMO_PATAGONIA_PASSWORD` | `.env` local | Contraseña de `patagonia@agencia.com`. |
-| `DEMO_SOLYMAR_PASSWORD` | `.env` local | Contraseña de `solymar@agencia.com`. |
+| `DEMO_BUYER_PASSWORD` | `123456` | Contraseña de `comprador@ctv.com`. |
+| `DEMO_LUCIA_PASSWORD` | `123456` | Contraseña de `lucia@comprador.com`. |
+| `DEMO_MARTIN_PASSWORD` | `123456` | Contraseña de `martin@comprador.com`. |
+| `DEMO_SOFIA_PASSWORD` | `123456` | Contraseña de `sofia@comprador.com`. |
+| `DEMO_AGENCIA_PASSWORD` | `123456` | Contraseña de `agencia@ctv.com`. |
+| `DEMO_PATAGONIA_PASSWORD` | `123456` | Contraseña de `patagonia@agencia.com`. |
+| `DEMO_SOLYMAR_PASSWORD` | `123456` | Contraseña de `solymar@agencia.com`. |
 | `FLIGHT_API_URL` | `http://flights-api:3001` | URL interna de Flight API usada por el backend. |
 | `VITE_API_URL` | `http://localhost:3000/api` | URL del backend. |
 | `VITE_FLIGHT_API_URL` | `http://localhost:3001` | URL de Flight API que usa el frontend en el navegador. |
+| `GRAFANA_USER` | `admin` | Usuario inicial de Grafana. |
+| `GRAFANA_PASSWORD` | `admin` | Contraseña inicial de Grafana; cambiala fuera del entorno local. |
 
 ---
 # Usuarios creados por defecto
@@ -158,9 +160,10 @@ erDiagram
 | Agencia | `patagonia@agencia.com` |
 | Agencia | `solymar@agencia.com` |
 
-Las contraseñas de las cuentas demo se leen del `.env` local (ignorado por
-Git). Copiá `.env.example` a `.env` y personalizá las variables `DEMO_*`.
-El seed aplica esas contraseñas también a las cuentas demo que ya existan.
+Al iniciar el backend, el seed crea estas cuentas demo con la contraseña
+`123456`. Podés personalizarla mediante las variables `DEMO_*` en `.env`
+(ignorado por Git). El seed aplica las contraseñas configuradas también a las
+cuentas demo que ya existan.
 
 ## Cómo levantar el proyecto.
 
@@ -189,6 +192,48 @@ no uses `*`.
     - **ctv-backend** : backend en el puerto 3000
     - **ctv-postgres** : base CTV en el puerto 5432
     - **flights-postgres** : base de vuelos en el puerto 5433
+    - **Prometheus** : métricas en http://localhost:9090
+    - **Loki** : logs en http://localhost:3100
+    - **Grafana** : paneles en http://localhost:3002
+
+## Monitoreo con Prometheus, Loki y Grafana
+
+El stack expone métricas Prometheus en `/metrics` para el backend CTV y la API
+de vuelos. Prometheus consulta ambos servicios cada 15 segundos; se registran
+la cantidad de requests y su latencia (histograma con buckets), agrupadas por
+servicio, método, ruta y código HTTP. No se cuenta el propio endpoint `/metrics`
+y las rutas desconocidas se agrupan como `unmatched`.
+El backend también publica los tops de usuarios por compras activas, paquetes
+más comprados y favoritos, y destinos con mejor promedio de reseñas; el dashboard
+incluye sus paneles Top 5. Las reseñas consideran únicamente favoritos con puntaje.
+
+Promtail recoge los logs de contenedores Docker en formato `json-file` desde
+`/var/lib/docker/containers` y los envía a Loki. Grafana ya viene configurado
+con ambos orígenes y el dashboard **CTV - Observabilidad**.
+En Linux, Promtail necesita leer ese directorio del host y por eso corre como
+root dentro del contenedor con el montaje en solo lectura; no necesita acceso
+al socket de control de Docker.
+
+1. Levantá o recreá el stack con `docker compose up --build -d`.
+2. Abrí Grafana en http://localhost:3002 e iniciá sesión con `admin` / `admin`
+   (o los valores configurados en `GRAFANA_USER` y `GRAFANA_PASSWORD`).
+3. En **Dashboards → CTV**, abrí **CTV - Observabilidad**. Incluye requests
+   por segundo, tasa de errores 5xx, latencia p95, logs y reportes Top 5.
+4. En **Explore**, elegí Prometheus para consultar, por ejemplo:
+   - `rate(http_requests_total[5m])`
+   - `histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m])))`
+5. En **Explore**, elegí Loki y usá `{job="docker"}`; filtrá mensajes con
+   `{job="docker"} |= "error"`. Promtail identifica cada origen con
+   `container_id`; podés obtener el ID del backend con
+   `docker compose ps -q ctv-backend`.
+
+También podés verificar los targets en http://localhost:9090/targets y consultar
+las métricas directamente en http://localhost:3000/metrics y
+http://localhost:3001/metrics. Las interfaces de monitoreo se publican solo en
+`127.0.0.1`. Promtail requiere acceso de solo lectura al directorio
+`/var/lib/docker/containers`, por lo que este montaje está orientado a Docker
+en Linux; si Docker está configurado con otro directorio de logs, actualizá el
+volumen y `__path__` en `monitoring/promtail.yml`.
 
 ### bajar los contenedores
 

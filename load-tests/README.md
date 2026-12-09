@@ -11,10 +11,19 @@ Desde la raíz del repositorio:
    ```
 2. ir cambiando /scripts/smoke.js a load.js luego stress.js
    ```
-   docker run --rm -v "$($PWD.Path)\load-tests:/scripts" -w /scripts grafana/k6 run --env      BACKEND_URL=http://host.docker.internal:3000 --env FLIGHT_API_URL=http://host.docker.internal:3001 --env FRONTEND_URL=http://host.docker.internal:5173 /scripts/smoke.js
+   docker run --rm -v "$($PWD.Path)\load-tests:/scripts" -w /scripts grafana/k6 run `
+  --env POST_STRESS_ISOLATED=true `
+  --env BACKEND_URL=http://host.docker.internal:3000 `
+  --env FLIGHT_API_URL=http://host.docker.internal:3001 `
+  --env FRONTEND_URL=http://host.docker.internal:5173 `
+  /scripts/stress.js
 
 
    ```
+   `smoke.js` solo consulta datos existentes; no crea compras, favoritos ni
+   reseñas, así que no poblará los paneles Top 5 de Grafana. Para generar datos
+   de esos reportes, usá el escenario POST descrito abajo únicamente en una base
+   de prueba descartable.
 
 3. Cuando termines, detené los servicios sin borrar los datos persistidos:
 
@@ -43,8 +52,8 @@ Para correr otro escenario con este método, reemplazá `/scripts/smoke.js` por
 |---|---|---|
 | `npm run k6:smoke` | Un recorrido completo con un usuario virtual y una iteración. | Todos los checks pasan (`checks` cerca de 100 %), sin solicitudes fallidas y con HTTP 200 en salud, frontend, login y consultas. |
 | `npm run k6:load` | Sube gradualmente a 5, 10 y 20 usuarios virtuales; tarda 3 minutos. | Menos de 1 % de solicitudes fallidas, más de 99 % de checks correctos y p95 menor a 1 segundo. |
-| `npm run k6:stress` | Sube en etapas hasta 80 usuarios, mantiene esa carga 2 minutos y luego baja. | Busca el límite del sistema: objetivo de menos de 5 % de errores, más de 95 % de checks correctos y p95 menor a 2 segundos. Puede fallar umbrales si se alcanza la saturación; eso es un resultado de capacidad que hay que investigar. tarda 4 minutos|
-| `POST_STRESS_ISOLATED=true npm run k6:stress:post` | Ejecuta el recorrido de escritura con 4 usuarios virtuales como máximo; tarda unos 50 segundos. | Envía carga a los endpoints POST y al endpoint de reseñas del backend y Flight API; verifica y conserva compras activas, favoritos, puntajes y comentarios para que aparezcan en los reportes del admin. |
+| `POST_STRESS_ISOLATED=true npm run k6:stress` | Sube en etapas hasta 20 usuarios por defecto y ejecuta operaciones POST. | Busca el límite del sistema mientras crea usuarios, compras, favoritos y reseñas. Objetivo de menos de 5 % de errores, más de 95 % de checks correctos y p95 menor a 2 segundos. Usa una base descartable.|
+| `POST_STRESS_ISOLATED=true npm run k6:stress:post` | Ejecuta el recorrido de escritura con 5 usuarios virtuales como máximo; tarda unos 50 segundos. | Envía carga a los endpoints POST y al endpoint de reseñas del backend y Flight API; verifica y conserva compras activas, favoritos, puntajes y comentarios para que aparezcan en los cinco reportes del admin. |
 
 Cada recorrido comprueba:
 
@@ -122,3 +131,33 @@ Si ejecutás k6 desde Docker, usá `/scripts/post-stress.js` y pasá las variabl
 de confirmación, las dos URLs (con `host.docker.internal`) y las credenciales
 admin mediante `--env`; apuntalas a los puertos de las bases y servicios
 descartables, no a los servicios de desarrollo compartidos.
+
+Ejemplo para el entorno actual de Docker Compose:
+
+```powershell
+docker run --rm -v "$($PWD.Path)\load-tests:/scripts" -w /scripts `
+  grafana/k6 run `
+  --env POST_STRESS_ISOLATED=true `
+  --env BACKEND_URL=http://host.docker.internal:3000 `
+  --env FLIGHT_API_URL=http://host.docker.internal:3001 `
+  --env FRONTEND_URL=http://host.docker.internal:5173 `
+  --env ADMIN_EMAIL=admin `
+  --env ADMIN_PASSWORD=123456 `
+  --env MAX_VUS=4 `
+  /scripts/post-stress.js
+```
+
+`stress.js` ahora ejecuta el mismo recorrido de escritura. Para correrlo desde
+Docker con el entorno actual:
+
+```powershell
+docker run --rm -v "$($PWD.Path)\load-tests:/scripts" -w /scripts `
+  grafana/k6 run `
+  --env POST_STRESS_ISOLATED=true `
+  --env BACKEND_URL=http://host.docker.internal:3000 `
+  --env FLIGHT_API_URL=http://host.docker.internal:3001 `
+  --env ADMIN_EMAIL=admin `
+  --env ADMIN_PASSWORD=123456 `
+  --env MAX_VUS=20 `
+  /scripts/stress.js
+```
