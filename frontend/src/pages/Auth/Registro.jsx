@@ -58,7 +58,7 @@ function Registro() {
   return (
     <main className="register-page">
       <section className="register-intro" aria-labelledby="register-title">
-        <p className="register-kicker">CTV / Cuenta nueva</p>
+        <p className="register-kicker">Valijo / Cuenta nueva</p>
         <h1 id="register-title">Entrá a tu próxima aventura.</h1>
         <p className="register-description">
           Creá tu cuenta para explorar hoteles y preparar tus próximos viajes.
