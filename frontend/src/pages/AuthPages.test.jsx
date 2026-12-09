@@ -93,7 +93,9 @@ describe('Login', () => {
     await waitFor(() => expect(setToken).toHaveBeenCalledWith('jwt'));
     expect(setUser).toHaveBeenCalledWith({ rol });
     expect(loginService).toHaveBeenCalledWith({ email: 'ana@example.com', password: 'secret' });
-    expect(screen.getByTestId('current-path')).toHaveTextContent(expectedPath);
+    await waitFor(() => {
+      expect(screen.getByTestId('current-path')).toHaveTextContent(expectedPath);
+    });
   });
 
   it('shows a login error and clears it after editing', async () => {

@@ -178,7 +178,7 @@ no uses `*`.
 1. Para Windows:
    
 ```
-            docker compose up --build
+            docker compose up --build -d
 ```
 2. Para Linux:
 
