@@ -40,9 +40,22 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "suffix: compras"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Compras"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 4,
@@ -94,7 +107,7 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "suffix: compras"
         },
         "overrides": []
       },
@@ -266,12 +279,12 @@
       },
       "targets": [
         {
-          "expr": "sum by (job) (rate(http_requests_total[5m]))",
-          "legendFormat": "{{job}}",
+          "expr": "sum by (servicio) (rate(http_requests_total[5m]))",
+          "legendFormat": "{{servicio}}",
           "refId": "A"
         }
       ],
-      "title": "Requests per second",
+      "title": "Solicitudes por segundo",
       "type": "timeseries"
     },
     {
@@ -303,12 +316,12 @@
       },
       "targets": [
         {
-          "expr": "100 * sum by (job) (rate(http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum by (job) (rate(http_requests_total[5m])), 1e-9)",
-          "legendFormat": "{{job}}",
+          "expr": "100 * sum by (servicio) (rate(http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum by (servicio) (rate(http_requests_total[5m])), 1e-9)",
+          "legendFormat": "{{servicio}}",
           "refId": "A"
         }
       ],
-      "title": "HTTP 5xx error rate",
+      "title": "Tasa de errores HTTP 5xx",
       "type": "timeseries"
     },
     {
@@ -318,6 +331,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "decimals": 3,
           "unit": "s"
         },
         "overrides": []
@@ -340,12 +354,12 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "{{job}} p95",
+          "expr": "ctv_http_request_duration_p95_seconds",
+          "legendFormat": "{{servicio}}",
           "refId": "A"
         }
       ],
-      "title": "HTTP latency p95",
+      "title": "Latencia HTTP p95",
       "type": "timeseries"
     },
     {
@@ -376,7 +390,7 @@
           "refId": "A"
         }
       ],
-      "title": "Docker container logs",
+      "title": "Registros de contenedores Docker",
       "type": "logs"
     },
     {
@@ -410,30 +424,70 @@
       },
       "id": 5,
       "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
         },
-        "showUnfilled": true,
-        "valueMode": "color"
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Compras"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: compras"
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
           "expr": "topk(5, ctv_top_user_purchases)",
           "instant": true,
+          "format": "table",
           "legendFormat": "{{usuario}}",
           "refId": "A"
         }
       ],
       "title": "Top 5 usuarios por compras",
-      "type": "bargauge"
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "servicio": true
+            },
+            "indexByName": {
+              "usuario": 0,
+              "Value": 1
+            },
+            "renameByName": {
+              "usuario": "Usuario"
+            }
+          }
+        }
+      ],
+      "type": "table"
     },
     {
       "datasource": {
@@ -456,7 +510,24 @@
           },
           "unit": "short"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Compras"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: compras"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -466,30 +537,47 @@
       },
       "id": 6,
       "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showUnfilled": true,
-        "valueMode": "color"
+        "cellHeight": "sm",
+        "showHeader": true
       },
       "targets": [
         {
           "expr": "topk(5, ctv_top_package_purchases)",
           "instant": true,
+          "format": "table",
           "legendFormat": "{{paquete}}",
           "refId": "A"
         }
       ],
       "title": "Top 5 paquetes más comprados",
-      "type": "bargauge"
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "servicio": true
+            },
+            "indexByName": {
+              "paquete": 0,
+              "Value": 1
+            },
+            "renameByName": {
+              "paquete": "Paquete"
+            }
+          }
+        }
+      ],
+      "type": "table"
     },
     {
       "datasource": {
@@ -512,7 +600,24 @@
           },
           "unit": "short"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ventas"
+              },
+              {
+                "id": "unit",
+                "value": "suffix: ventas"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -522,30 +627,47 @@
       },
       "id": 7,
       "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showUnfilled": true,
-        "valueMode": "color"
+        "cellHeight": "sm",
+        "showHeader": true
       },
       "targets": [
         {
-          "expr": "topk(5, ctv_top_package_favorites)",
+          "expr": "topk(5, ctv_top_destination_sales)",
           "instant": true,
-          "legendFormat": "{{paquete}}",
+          "format": "table",
+          "legendFormat": "{{destino}}",
           "refId": "A"
         }
       ],
-      "title": "Top 5 paquetes favoritos",
-      "type": "bargauge"
+      "title": "Top 5 destinos más vendidos",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "servicio": true
+            },
+            "indexByName": {
+              "destino": 0,
+              "Value": 1
+            },
+            "renameByName": {
+              "destino": "Destino"
+            }
+          }
+        }
+      ],
+      "type": "table"
     },
     {
       "datasource": {
@@ -562,7 +684,32 @@
           },
           "unit": "short"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reseñas"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: reseñas"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Puntaje promedio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix: /10"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -572,30 +719,50 @@
       },
       "id": 8,
       "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showUnfilled": true,
-        "valueMode": "color"
+        "cellHeight": "sm",
+        "showHeader": true
       },
       "targets": [
         {
           "expr": "topk(5, ctv_top_destination_review_average)",
           "instant": true,
+          "format": "table",
           "legendFormat": "{{destino}}",
           "refId": "A"
         }
       ],
-      "title": "Top 5 destinos mejor reseñados (promedio 0-10)",
-      "type": "bargauge"
+      "title": "Top 5 destinos mejor rankeados",
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "instance": true,
+              "job": true,
+              "servicio": true
+            },
+            "indexByName": {
+              "destino": 0,
+              "resenas": 1,
+              "Value": 2
+            },
+            "renameByName": {
+              "destino": "Destino",
+              "resenas": "Reseñas",
+              "Value": "Puntaje promedio"
+            }
+          }
+        }
+      ],
+      "type": "table"
     }
   ],
   "refresh": "15s",
@@ -614,7 +781,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "CTV - Observabilidad",
+  "title": "CTV - Métricas y observabilidad",
   "uid": "ctv-observability",
   "version": 1,
   "weekStart": ""

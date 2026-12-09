@@ -95,7 +95,8 @@ export const renderTopFiveReportMetrics = async (database) => {
     topUsers,
     topPackagesByPurchases,
     topPackagesByFavorites,
-    topDestinationsByReviews
+    topDestinationsByReviews,
+    topDestinationsBySales
   ] = await Promise.all([
     database.select({ total: count() }).from(usuarios),
     database.select({ total: count() }).from(compra).where(eq(compra.estado, 'activa')),
@@ -137,55 +138,77 @@ export const renderTopFiveReportMetrics = async (database) => {
       .innerJoin(paquete, eq(favorito.paquete_id, paquete.paquete_id))
       .where(isNotNull(favorito.puntaje))
       .groupBy(paquete.destino)
-      .orderBy(desc(avg(favorito.puntaje)))
+      .orderBy(desc(avg(favorito.puntaje))),
+    database.select({
+      destino: paquete.destino,
+      totalVentas: count(compra.compra_id)
+    })
+      .from(compra)
+      .innerJoin(paquete, eq(compra.paquete_id, paquete.paquete_id))
+      .where(eq(compra.estado, 'activa'))
+      .groupBy(paquete.destino)
+      .orderBy(desc(count(compra.compra_id)))
   ]);
 
   const topDestinationReviews = aggregateDestinationReviews(topDestinationsByReviews);
+  const topDestinationSales = aggregateTopRows(
+    topDestinationsBySales,
+    'destino',
+    'totalVentas',
+    normalizeDestinationName
+  );
 
   return [
-    '# HELP ctv_users_total Total registered users.',
+    '# HELP ctv_users_total Cantidad total de usuarios registrados.',
     '# TYPE ctv_users_total gauge',
     `ctv_users_total ${Number(usersTotal[0]?.total ?? 0)}`,
-    '# HELP ctv_active_purchases_total Total active purchases.',
+    '# HELP ctv_active_purchases_total Cantidad total de compras activas.',
     '# TYPE ctv_active_purchases_total gauge',
     `ctv_active_purchases_total ${Number(activePurchasesTotal[0]?.total ?? 0)}`,
-    '# HELP ctv_packages_total Total packages.',
+    '# HELP ctv_packages_total Cantidad total de paquetes publicados.',
     '# TYPE ctv_packages_total gauge',
     `ctv_packages_total ${Number(packagesTotal[0]?.total ?? 0)}`,
-    '# HELP ctv_favorites_total Total favorites.',
+    '# HELP ctv_favorites_total Cantidad total de paquetes guardados como favoritos.',
     '# TYPE ctv_favorites_total gauge',
     `ctv_favorites_total ${Number(favoritesTotal[0]?.total ?? 0)}`,
-    '# HELP ctv_top_user_purchases Active purchases by user in the top five.',
+    '# HELP ctv_top_user_purchases Compras activas realizadas por cada usuario del top cinco.',
     '# TYPE ctv_top_user_purchases gauge',
     ...aggregateTopRows(topUsers, 'usuario', 'totalCompras', normalizeBuyerName)
       .map((row) => formatMetric('ctv_top_user_purchases', {
         usuario: row.usuario
       }, row.totalCompras)),
-    '# HELP ctv_top_package_purchases Active purchases by package in the top five.',
+    '# HELP ctv_top_package_purchases Compras activas de cada paquete del top cinco.',
     '# TYPE ctv_top_package_purchases gauge',
     ...aggregateTopRows(topPackagesByPurchases, 'paquete', 'totalCompras', normalizePackageName)
       .map((row) => formatMetric('ctv_top_package_purchases', {
         paquete: row.paquete
       }, row.totalCompras)),
-    '# HELP ctv_top_package_favorites Favorites by package in the top five.',
+    '# HELP ctv_top_package_favorites Cantidad de favoritos de cada paquete del top cinco.',
     '# TYPE ctv_top_package_favorites gauge',
     ...aggregateTopRows(topPackagesByFavorites, 'paquete', 'totalFavoritos', normalizePackageName)
       .map((row) => formatMetric('ctv_top_package_favorites', {
         paquete: row.paquete
       }, row.totalFavoritos)),
-    '# HELP ctv_top_destination_review_average Average review score for the top five destinations.',
+    '# HELP ctv_top_destination_review_average Puntaje promedio de las reseñas para cada destino del top cinco.',
     '# TYPE ctv_top_destination_review_average gauge',
     ...topDestinationReviews.map((row) => formatMetric(
       'ctv_top_destination_review_average',
-      { destino: row.destino },
+      { destino: row.destino, resenas: row.totalResenas },
       row.puntajePromedio
     )),
-    '# HELP ctv_top_destination_review_count Reviews for destinations in the top five by average score.',
+    '# HELP ctv_top_destination_review_count Cantidad de reseñas para cada destino del top cinco por puntaje promedio.',
     '# TYPE ctv_top_destination_review_count gauge',
     ...topDestinationReviews.map((row) => formatMetric(
       'ctv_top_destination_review_count',
       { destino: row.destino },
       row.totalResenas
+    )),
+    '# HELP ctv_top_destination_sales Compras activas por destino para cada destino del top cinco.',
+    '# TYPE ctv_top_destination_sales gauge',
+    ...topDestinationSales.map((row) => formatMetric(
+      'ctv_top_destination_sales',
+      { destino: row.destino },
+      row.totalVentas
     ))
   ].join('\n') + '\n';
 };

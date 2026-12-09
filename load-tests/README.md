@@ -11,7 +11,12 @@ Desde la raíz del repositorio:
    ```
 2. ir cambiando /scripts/smoke.js a load.js luego stress.js
    ```
-   docker run --rm -v "$($PWD.Path)\load-tests:/scripts" -w /scripts grafana/k6 run --env      BACKEND_URL=http://host.docker.internal:3000 --env FLIGHT_API_URL=http://host.docker.internal:3001 --env FRONTEND_URL=http://host.docker.internal:5173 /scripts/smoke.js
+   docker run --rm -v "$($PWD.Path)\load-tests:/scripts" -w /scripts grafana/k6 run `
+  --env POST_STRESS_ISOLATED=true `
+  --env BACKEND_URL=http://host.docker.internal:3000 `
+  --env FLIGHT_API_URL=http://host.docker.internal:3001 `
+  --env FRONTEND_URL=http://host.docker.internal:5173 `
+  /scripts/stress.js
 
 
    ```

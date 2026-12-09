@@ -30,6 +30,22 @@ const createDatabase = () => ({
   }
 });
 
+const createMetricsDatabase = () => ({
+  select(selection) {
+    const query = {
+      from() { return query; },
+      innerJoin() { return query; },
+      where() { return query; },
+      groupBy() { return query; },
+      orderBy() { return query; },
+      then(resolve) {
+        return resolve(selection.total !== undefined ? [{ total: 0 }] : []);
+      }
+    };
+    return query;
+  }
+});
+
 const app = createApp({ database: createDatabase(), healthCheck: async () => {} });
 let server;
 let baseUrl;
@@ -69,13 +85,32 @@ describe('API de Hotel.', () => {
 
   test('GET /metrics expone métricas HTTP para Prometheus', async () => {
     await fetch(`${baseUrl}/health`);
-    const response = await fetch(`${baseUrl}/metrics`);
-    const body = await response.text();
+    const metricsApp = createApp({
+      database: createMetricsDatabase(),
+      healthCheck: async () => {}
+    });
+    const metricsServer = metricsApp.listen(0);
+    await new Promise((resolve) => metricsServer.once('listening', resolve));
+    let response;
+    let body;
+    try {
+      const metricsBaseUrl = `http://127.0.0.1:${metricsServer.address().port}`;
+      await fetch(`${metricsBaseUrl}/health`);
+      response = await fetch(`${metricsBaseUrl}/metrics`);
+      body = await response.text();
+    } finally {
+      await new Promise((resolve, reject) => {
+        metricsServer.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
 
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /text\/plain/);
     assert.match(body, /# TYPE http_requests_total counter/);
     assert.match(body, /http_requests_total\{method="GET",route="\/health",status="200"\}/);
+    assert.match(body, /# TYPE ctv_top_destination_sales gauge/);
+    assert.match(body, /# TYPE ctv_http_request_duration_p95_seconds gauge/);
+    assert.doesNotMatch(body, /http_request_duration_seconds_(?:bucket|count|sum)/);
   });
 
   test('CORS permite el origen configurado y no expone respuestas a otros orígenes', async () => {

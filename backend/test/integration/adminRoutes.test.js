@@ -77,6 +77,7 @@ test('GET /metrics incluye métricas de los reportes top cinco', async () => {
   assert.match(exposition, /# TYPE ctv_top_package_purchases gauge/);
   assert.match(exposition, /# TYPE ctv_top_package_favorites gauge/);
   assert.match(exposition, /# TYPE ctv_top_destination_review_average gauge/);
+  assert.match(exposition, /# TYPE ctv_top_destination_sales gauge/);
 });
 
 test('GET /api/favoritos/resenas es solo para admin', async () => {

@@ -7,8 +7,12 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ["ctv-backend:3000"]
+        labels:
+          servicio: "Backend CTV"
 
   - job_name: flights-api
     metrics_path: /metrics
     static_configs:
       - targets: ["flights-api:3001"]
+        labels:
+          servicio: "API de vuelos"

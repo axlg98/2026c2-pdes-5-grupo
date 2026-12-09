@@ -34,6 +34,8 @@ test("GET /metrics expone métricas HTTP para Prometheus", async () => {
   assert.equal(result.status, 200);
   assert.match(result.headers.get("content-type"), /text\/plain/);
   assert.match(body, /# TYPE http_requests_total counter/);
+  assert.match(body, /# TYPE ctv_http_request_duration_p95_seconds gauge/);
+  assert.doesNotMatch(body, /http_request_duration_seconds_(?:bucket|count|sum)/);
 });
 
 test("CORS permite solo orígenes configurados", async () => {

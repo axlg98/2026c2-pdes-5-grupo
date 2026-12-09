@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createHttpMetrics } from '../../observability/httpMetrics.js';
 import { renderTopFiveReportMetrics } from '../../observability/reportMetrics.js';
 
-test('registra requests por ruta y expone counters e histogramas Prometheus', () => {
+test('registra requests y expone conteos y latencia p95 para Prometheus', () => {
   const metrics = createHttpMetrics();
   const response = new EventEmitter();
   response.statusCode = 200;
@@ -23,9 +23,11 @@ test('registra requests por ruta y expone counters e histogramas Prometheus', ()
 
   const exposition = metrics.render();
   assert.equal(continued, true);
+  assert.match(exposition, /# HELP http_requests_total Cantidad total de solicitudes HTTP completadas\./);
   assert.match(exposition, /http_requests_total\{method="GET",route="\/api\/hoteles\/",status="200"\} 1/);
-  assert.match(exposition, /http_request_duration_seconds_bucket\{.*le="\+Inf"\} 1/);
-  assert.match(exposition, /http_request_duration_seconds_count\{.*\} 1/);
+  assert.match(exposition, /# TYPE ctv_http_request_duration_p95_seconds gauge/);
+  assert.match(exposition, /ctv_http_request_duration_p95_seconds [\d.]+/);
+  assert.doesNotMatch(exposition, /http_request_duration_seconds_(?:bucket|count|sum)/);
 });
 
 test('no contabiliza el endpoint de métricas y limita rutas sin patrón a unmatched', () => {
@@ -54,7 +56,7 @@ test('no contabiliza el endpoint de métricas y limita rutas sin patrón a unmat
   assert.doesNotMatch(metrics.render(), /valor-irrepetible/);
 });
 
-test('expone los cuatro reportes top cinco como métricas Prometheus', async () => {
+test('expone los reportes top cinco como métricas Prometheus', async () => {
   const database = {
     select(selection) {
       const query = {
@@ -96,7 +98,15 @@ test('expone los cuatro reportes top cinco como métricas Prometheus', async () 
                     { paquete: 'Mendoza Deluxe', destino: 'Mendoza', totalFavoritos: 2 },
                     { paquete: 'Aventura Ushuaia', destino: 'Ushuaia', totalFavoritos: 1 }
                   ]
-                : [
+                : selection.totalVentas !== undefined
+                  ? [
+                    { destino: 'Bariloche', totalVentas: 6 },
+                    { destino: 'Mendoza', totalVentas: 4 },
+                    { destino: 'Córdoba', totalVentas: 3 },
+                    { destino: 'Ushuaia', totalVentas: 2 },
+                    { destino: 'Salta', totalVentas: 1 }
+                    ]
+                  : [
                     { destino: 'Bariloche', puntajePromedio: '9.5', totalResenas: 2 },
                     { destino: 'Mendoza', puntajePromedio: '9.0', totalResenas: 2 },
                     { destino: 'Patagonia', puntajePromedio: '8.5', totalResenas: 2 },
@@ -121,7 +131,9 @@ test('expone los cuatro reportes top cinco como métricas Prometheus', async () 
   assert.match(exposition, /ctv_top_package_favorites\{paquete="Bariloche de ensueño"\} 5/);
   assert.match(exposition, /ctv_top_package_purchases\{paquete="Aventura Ushuaia"\} 1/);
   assert.match(exposition, /ctv_top_package_favorites\{paquete="Aventura Ushuaia"\} 1/);
-  assert.match(exposition, /ctv_top_destination_review_average\{destino="Bariloche"\} 9\.5/);
+  assert.match(exposition, /ctv_top_destination_review_average\{destino="Bariloche",resenas="2"\} 9\.5/);
   assert.match(exposition, /ctv_top_destination_review_count\{destino="Bariloche"\} 2/);
+  assert.match(exposition, /ctv_top_destination_sales\{destino="Bariloche"\} 6/);
+  assert.match(exposition, /ctv_top_destination_sales\{destino="Ushuaia"\} 3/);
   assert.doesNotMatch(exposition, /email|comentario/i);
 });
