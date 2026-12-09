@@ -27,7 +27,8 @@ services:
 
   ctv-backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: ctv-backend
     ports:
       - "3000:3000"
@@ -173,7 +174,8 @@ services:
 
   flights-api:
     build:
-      context: ./flight-api
+      context: .
+      dockerfile: flight-api/Dockerfile
     container_name: flights-api
     ports:
       - "3001:3001"
