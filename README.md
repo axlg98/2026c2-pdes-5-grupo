@@ -4,7 +4,12 @@
 
 ### Diagrama de Entidad de Relación
 
+El proyecto usa dos bases de datos independientes. Los diagramas siguientes
+muestran las relaciones que existen realmente dentro de cada base. Los IDs que
+conectan el backend con Flight API son referencias entre servicios, no claves
+foráneas.
 
+#### Base de datos del backend CTV
 
 ```mermaid
 erDiagram
@@ -17,8 +22,6 @@ erDiagram
     HOTEL ||--o{ COMPRA : "se reserva en"
     USUARIO ||--o{ FAVORITO : "guarda"
     PAQUETE ||--o{ FAVORITO : "es guardado como"
-    AEROLINEA ||--o{ VUELO : "publica"
-    VUELO ||--o{ VENTA_VUELO : "registra"
 
     USUARIO {
         int id PK
@@ -42,8 +45,8 @@ erDiagram
         int paquete_id PK
         int agencia_id FK
         int hotel_id FK
-        int vuelo_ida_id
-        int vuelo_vuelta_id
+        int vuelo_ida_id "ID de Flight API; sin FK local"
+        int vuelo_vuelta_id "ID de Flight API; sin FK local"
         date fecha_ida
         date fecha_vuelta
         text precio
@@ -74,10 +77,10 @@ erDiagram
         int paquete_id FK
         int agencia_id FK
         int hotel_id FK
-        int vuelo_ida_id
-        int vuelo_vuelta_id
-        int venta_vuelo_ida_id
-        int venta_vuelo_vuelta_id
+        int vuelo_ida_id "ID de Flight API; sin FK local"
+        int vuelo_vuelta_id "ID de Flight API; sin FK local"
+        int venta_vuelo_ida_id "ID de Flight API; sin FK local"
+        int venta_vuelo_vuelta_id "ID de Flight API; sin FK local"
         string nombre_pasajero
         timestamp fecha_compra
         date fecha_ida
@@ -87,7 +90,12 @@ erDiagram
         timestamp actualizado_en
         timestamp cancelada_en "nullable"
     }
+```
 
+#### Base de datos de Flight API
+
+```mermaid
+erDiagram
     AEROLINEA {
         int id PK
         string nombre
@@ -105,6 +113,9 @@ erDiagram
         int capacidad
         int disponibilidad
     }
+
+    AEROLINEA ||--o{ VUELO : "publica"
+    VUELO ||--o{ VENTA_VUELO : "registra"
 
     VENTA_VUELO {
         int id PK
