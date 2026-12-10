@@ -150,7 +150,7 @@
   min-height: 44px;
   padding: 10px 14px;
   color: #fff;
-  background: #2563eb;
+  background: #1d4ed8;
   border: 0;
   border-radius: 8px;
   cursor: pointer;
@@ -161,7 +161,7 @@
 }
 
 .register-submit:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #1e40af;
   transform: translateY(-1px);
 }
 
