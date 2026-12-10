@@ -128,7 +128,7 @@ function Registro() {
                 value={form.confirmPassword}
                 onChange={handleChange}
                 autoComplete="new-password"
-                placeholder="Repetí tu contraseña"
+                placeholder="Repetila"
                 required
               />
             </label>
