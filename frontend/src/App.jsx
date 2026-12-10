@@ -23,7 +23,7 @@ const Layout = ({ children }) => {
   return (
     <>
       <nav className="main-nav">
-        <LinkNav to={user?.rol === 'agencia' ? '/agencia' : '/paquetes'}>CTV</LinkNav>
+        <LinkNav to={user?.rol === 'agencia' ? '/agencia' : '/paquetes'}>Valijo</LinkNav>
         <div>
           {user?.rol !== 'agencia' && <LinkNav to="/paquetes">Paquetes</LinkNav>}
           {(user?.rol === 'comprador' || user?.rol === 'admin') && <LinkNav to="/favoritos">Favoritos</LinkNav>}

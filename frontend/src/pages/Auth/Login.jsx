@@ -52,7 +52,7 @@ function Login() {
   return (
     <main className="register-page">
       <section className="register-intro" aria-labelledby="login-title">
-        <p className="register-kicker">CTV / Bienvenido de nuevo</p>
+        <p className="register-kicker">Valijo / Bienvenido de nuevo</p>
         <h1 id="login-title">Tu próximo destino empieza acá.</h1>
         <p className="register-description">
           Iniciá sesión para continuar organizando tus viajes y reservas.

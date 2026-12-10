@@ -40,7 +40,7 @@
               }
             ]
           },
-          "unit": "suffix: compras"
+          "unit": "suffix: usuarios"
         },
         "overrides": [
           {
@@ -51,7 +51,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Compras"
+                "value": "Usuarios"
               }
             ]
           }
