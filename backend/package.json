@@ -4,19 +4,33 @@
   "description": "- Node Js - JavaScript - ?",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "dev": "node --env-file-if-exists=../.env index.js",
+    "start": "node --env-file-if-exists=../.env index.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "db:seed": "node --env-file-if-exists=../.env db/seed-runner.js",
+    "test": "node --test test/unit/hotelController.test.js test/unit/agenciaController.test.js test/unit/adminReportController.test.js test/unit/authController.test.js test/unit/favoritoController.test.js test/unit/compraController.test.js test/unit/paqueteController.test.js test/unit/flightApiClient.test.js test/unit/fixtures.test.js test/unit/schema.test.js test/unit/httpMetrics.test.js test/integration/hotelApi.test.js test/integration/agenciaApi.test.js test/integration/adminRoutes.test.js test/integration/paqueteApi.test.js test/integration/compraApi.test.js test/integration/authApi.test.js test/architecture/backendArchitecture.test.js",
+    "test:coverage": "c8 --reporter=lcov --reporter=text --reports-dir=coverage npm test",
+    "test:cucumber": "cucumber-js --config test/cucumber/cucumber.cjs",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "type": "module",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
-    "pg": "^8.23.0"
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.31.10"
+    "@cucumber/cucumber": "^13.2.1",
+    "@playwright/test": "^1.65.1",
+    "c8": "^12.0.0",
+    "drizzle-kit": "^0.31.10",
+    "supertest": "^7.3.0"
   }
 }

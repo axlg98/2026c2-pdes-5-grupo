@@ -9,5 +9,18 @@
 
 ---
 
-## Ejecución
+## Pruebas y cobertura
 
+Ejecutá las pruebas del frontend con:
+
+```bash
+npm test
+```
+
+Para generar el reporte LCOV consumido por SonarQube:
+
+```bash
+npm run test:coverage
+```
+
+El reporte se escribe en `coverage/lcov.info`.

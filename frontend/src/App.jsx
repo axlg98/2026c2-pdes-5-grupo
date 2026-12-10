@@ -1,121 +1,87 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { Navigate, Routes, Route, BrowserRouter, Link } from 'react-router-dom'
 import './App.css'
+import GestionHotel from './pages/Hotel/GestionHotel'
+import GestionAgencia from './pages/Agencia/GestionAgencia'
+import Registro from './pages/Auth/Registro'
+import Login from './pages/Auth/Login'
+import GestionFavoritos from './pages/Favoritos/GestionFavoritos'
+import CatalogoPaquetes from './pages/Paquetes/CatalogoPaquetes'
+import MisCompras from './pages/Compras/MisCompras'
+import VentasAgencia from './pages/Agencia/VentasAgencia'
+import GestionAgencias from './pages/Admin/GestionAgencias'
+import GestionUsuarios from './pages/Admin/GestionUsuarios'
+import ResenasAdmin from './pages/Admin/ResenasAdmin'
+import { getUser, removeToken } from './services/storage'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+const Layout = ({ children }) => {
+  const user = getUser();
+  const cerrarSesion = () => {
+    removeToken();
+    localStorage.removeItem('user');
+    window.location.assign('/login');
+  };
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+      <nav className="main-nav">
+        <LinkNav to={user?.rol === 'agencia' ? '/agencia' : '/paquetes'}>Valijo</LinkNav>
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          {user?.rol !== 'agencia' && <LinkNav to="/paquetes">Paquetes</LinkNav>}
+          {(user?.rol === 'comprador' || user?.rol === 'admin') && <LinkNav to="/favoritos">Favoritos</LinkNav>}
+          {(user?.rol === 'comprador' || user?.rol === 'admin') && <LinkNav to="/compras">Mis compras</LinkNav>}
+          {user?.rol === 'agencia' && <LinkNav to="/agencia">Agencia</LinkNav>}
+          {user?.rol === 'agencia' && <LinkNav to="/agencia/ventas">Ventas</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/admin/reportes">Ventas</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/hotel">Hoteles</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/admin/agencias">Agencias</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/admin/usuarios">Usuarios</LinkNav>}
+          {user?.rol === 'admin' && <LinkNav to="/admin/resenas">Puntajes y observaciones</LinkNav>}
+          {!user ? <LinkNav to="/login">Ingresar</LinkNav> : <button type="button" onClick={cerrarSesion}>Salir</button>}
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      </nav>
+      {children}
     </>
+  );
+};
+
+const LinkNav = ({ to, children }) => <Link to={to}>{children}</Link>;
+
+const RoleRoute = ({ children, roles }) => {
+  const user = getUser();
+  if (!user) return <Navigate to="/login" replace />;
+  if (!roles.includes(user.rol)) {
+    return <Navigate to={user.rol === 'agencia' ? '/agencia' : '/paquetes'} replace />;
+  }
+  return children;
+};
+
+const CatalogoPaquetesRoute = () => {
+  const user = getUser();
+  if (user?.rol === 'agencia') return <Navigate to="/agencia" replace />;
+  return <Layout><CatalogoPaquetes /></Layout>;
+};
+
+function App() {
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path='/' element={<Navigate to={getUser()?.rol === 'agencia' ? '/agencia' : '/paquetes'} replace />} />
+        <Route path='/registro' element={<Layout><Registro /></Layout>} />
+        <Route path='/login' element={<Layout><Login /></Layout>} />
+        <Route path='/paquetes' element={<CatalogoPaquetesRoute />} />
+        <Route path='/hotel' element={<RoleRoute roles={['admin']}><Layout><GestionHotel/></Layout></RoleRoute>} />
+        <Route path='/agencia' element={<RoleRoute roles={['agencia']}><Layout><GestionAgencia/></Layout></RoleRoute>} />
+        <Route path='/agencia/ventas' element={<RoleRoute roles={['agencia']}><Layout><VentasAgencia/></Layout></RoleRoute>} />
+        <Route path='/admin/reportes' element={<RoleRoute roles={['admin']}><Layout><VentasAgencia/></Layout></RoleRoute>} />
+        <Route path='/admin/resenas' element={<RoleRoute roles={['admin']}><Layout><ResenasAdmin/></Layout></RoleRoute>} />
+        <Route path='/admin/agencias' element={<RoleRoute roles={['admin']}><Layout><GestionAgencias/></Layout></RoleRoute>} />
+        <Route path='/admin/usuarios' element={<RoleRoute roles={['admin']}><Layout><GestionUsuarios/></Layout></RoleRoute>} />
+        <Route path='/compras' element={<RoleRoute roles={['comprador', 'admin']}><Layout><MisCompras/></Layout></RoleRoute>} />
+        <Route path='/favoritos' element={<RoleRoute roles={['comprador', 'admin']}><Layout><GestionFavoritos/></Layout></RoleRoute>}/>
+      </Routes>
+    </BrowserRouter>
+
+    
   )
 }
 

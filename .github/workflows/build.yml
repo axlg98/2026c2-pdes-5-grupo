@@ -1,0 +1,93 @@
+name: Build
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    types: [opened, synchronize, reopened]
+jobs:
+  sonarqube:
+    name: SonarQube
+    runs-on: ubuntu-latest
+    services:
+      flights-postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: flights
+          POSTGRES_USER: flights
+          POSTGRES_PASSWORD: flights
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U flights -d flights"
+          --health-interval=10s
+          --health-retries=10
+      ctv-postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ctv
+          POSTGRES_USER: ctv
+          POSTGRES_PASSWORD: ctv
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ctv -d ctv"
+          --health-interval=10s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Generate Flight API coverage
+        working-directory: flight-api
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5433
+          DB_NAME: flights
+          DB_USER: flights
+          DB_PASSWORD: flights
+          PORT: 3001
+          JWT_SECRET: ci-cd-test-secret
+        run: |
+          npm ci --ignore-scripts
+          npm run db:migrate
+          npm run test:coverage
+      - name: Generate backend coverage
+        working-directory: backend
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: ctv
+          DB_USER: ctv
+          DB_PASSWORD: ctv
+          JWT_SECRET: ci-cd-test-secret
+          ADMIN_NAME: Admin
+          ADMIN_EMAIL: admin
+          ADMIN_PASSWORD: 123456
+          FLIGHT_API_URL: http://localhost:3001
+          PORT: 3000
+        run: |
+          npm ci --ignore-scripts
+          npm run db:generate
+          npm run db:migrate
+          npm run test:coverage
+      - name: Generate frontend coverage
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run test:coverage
+      - name: Cache SonarQube packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

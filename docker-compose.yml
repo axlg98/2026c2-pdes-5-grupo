@@ -8,15 +8,15 @@ services:
     image: postgres:18-alpine
     container_name: ctv-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-ctv}
+      POSTGRES_USER: ${POSTGRES_USER:-ctv_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ctv_password}
     ports:
-      - "${POSTGRES_PORT}:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - ctv_postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ctv_user} -d ${POSTGRES_DB:-ctv}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -27,20 +27,121 @@ services:
 
   ctv-backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: ctv-backend
     ports:
       - "3000:3000"
     environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-123456}
       PORT: 3000
       DB_HOST: ctv-postgres
       DB_PORT: 5432
-      DB_NAME: ${POSTGRES_DB}
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB:-ctv}
+      DB_USER: ${POSTGRES_USER:-ctv_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-ctv_password}
+      FLIGHT_API_URL: ${FLIGHT_API_URL:-http://flights-api:3001}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DEMO_BUYER_PASSWORD: ${DEMO_BUYER_PASSWORD:-123456}
+      DEMO_LUCIA_PASSWORD: ${DEMO_LUCIA_PASSWORD:-123456}
+      DEMO_MARTIN_PASSWORD: ${DEMO_MARTIN_PASSWORD:-123456}
+      DEMO_SOFIA_PASSWORD: ${DEMO_SOFIA_PASSWORD:-123456}
+      DEMO_AGENCIA_PASSWORD: ${DEMO_AGENCIA_PASSWORD:-123456}
+      DEMO_PATAGONIA_PASSWORD: ${DEMO_PATAGONIA_PASSWORD:-123456}
+      DEMO_SOLYMAR_PASSWORD: ${DEMO_SOLYMAR_PASSWORD:-123456}
     depends_on:
       ctv-postgres:
         condition: service_healthy
+      flights-api:
+        condition: service_healthy
+
+  # =========================
+  # OBSERVABILITY
+  # =========================
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: ctv-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - ctv-backend
+      - flights-api
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: ctv-loki
+    command:
+      - -config.file=/etc/loki/config.yml
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.5.0
+    container_name: ctv-promtail
+    user: "0:0"
+    command:
+      - -config.file=/etc/promtail/config.yml
+    volumes:
+      - type: bind
+        source: /var/lib/docker/containers
+        target: /var/lib/docker/containers
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./monitoring/promtail.yml:/etc/promtail/config.yml:ro
+      - promtail_positions:/tmp/promtail
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: ctv-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+  # =========================
+  # CTV FRONTEND
+  # =========================
+
+  ctv-frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
+        VITE_FLIGHT_API_URL: ${VITE_FLIGHT_API_URL:-http://localhost:3001}
+    container_name: ctv-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - ctv-backend
 
   # =========================
   # FLIGHTS DATABASE
@@ -50,18 +151,18 @@ services:
     image: postgres:18-alpine
     container_name: flights-postgres
     environment:
-      POSTGRES_DB: ${FLIGHTS_POSTGRES_DB}
-      POSTGRES_USER: ${FLIGHTS_POSTGRES_USER}
-      POSTGRES_PASSWORD: ${FLIGHTS_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${FLIGHTS_POSTGRES_DB:-flights}
+      POSTGRES_USER: ${FLIGHTS_POSTGRES_USER:-flights_user}
+      POSTGRES_PASSWORD: ${FLIGHTS_POSTGRES_PASSWORD:-flights_password}
     ports:
-      - "${FLIGHTS_POSTGRES_PORT}:5432"
+      - "${FLIGHTS_POSTGRES_PORT:-5433}:5432"
     volumes:
       - flights_postgres_data:/var/lib/postgresql
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "pg_isready -U ${FLIGHTS_POSTGRES_USER} -d ${FLIGHTS_POSTGRES_DB}"
+          "pg_isready -U ${FLIGHTS_POSTGRES_USER:-flights_user} -d ${FLIGHTS_POSTGRES_DB:-flights}"
         ]
       interval: 5s
       timeout: 5s
@@ -73,22 +174,34 @@ services:
 
   flights-api:
     build:
-      context: ./flight-api
+      context: .
+      dockerfile: flight-api/Dockerfile
     container_name: flights-api
     ports:
       - "3001:3001"
     environment:
       PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       DB_HOST: flights-postgres
       DB_PORT: 5432
-      DB_NAME: ${FLIGHTS_POSTGRES_DB}
-      DB_USER: ${FLIGHTS_POSTGRES_USER}
-      DB_PASSWORD: ${FLIGHTS_POSTGRES_PASSWORD}
+      DB_NAME: ${FLIGHTS_POSTGRES_DB:-flights}
+      DB_USER: ${FLIGHTS_POSTGRES_USER:-flights_user}
+      DB_PASSWORD: ${FLIGHTS_POSTGRES_PASSWORD:-flights_password}
     depends_on:
       flights-postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3001/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 
 volumes:
   ctv_postgres_data:
   flights_postgres_data:
+  prometheus_data:
+  loki_data:
+  promtail_positions:
+  grafana_data:
